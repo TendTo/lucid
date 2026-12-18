@@ -15,7 +15,7 @@ def main():
         return x / 2
 
     def noisy_system_dynamics(x):
-        return system_dynamics(x) + np.random.normal(scale=0.01)
+        return system_dynamics(x) + np.random.normal(scale=0.01, size=xp.shape)
 
     # Define sets
     X_bounds = RectSet([-1.0], [1.0])

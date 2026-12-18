@@ -97,7 +97,7 @@ bool SoplexOptimiser::solve_fourier_barrier_synthesis_impl(const FourierBarrierS
   // Default SoPlex parameters
   soplex::SoPlex spx;
   spx.setRealParam(soplex::SoPlex::TIMELIMIT, 10000.0);
-  spx.setRealParam(soplex::SoPlex::FEASTOL, 10e-9);
+  spx.setRealParam(soplex::SoPlex::FEASTOL, 1e-9);
   spx.setIntParam(soplex::SoPlex::READMODE, soplex::SoPlex::READMODE_REAL);
   spx.setIntParam(soplex::SoPlex::SOLVEMODE, soplex::SoPlex::SOLVEMODE_RATIONAL);
   spx.setIntParam(soplex::SoPlex::CHECKMODE, soplex::SoPlex::CHECKMODE_RATIONAL);
@@ -133,10 +133,11 @@ bool SoplexOptimiser::solve_fourier_barrier_synthesis_impl(const FourierBarrierS
   }
   const auto [c, eta, min_x0, max_sx0, max_xu, min_sxu, max_x, min_sx, min_d, max_d_sx] = special_vars;
 
-  // c (Objective function (η + cT)) | 0 <= c <= inf
-  cols.add(soplex::LPColReal{static_cast<double>(T), soplex::DSVectorReal(), soplex::infinity, 0});
-  // eta (Objective function (η + cT)) | 0 <= eta < gamma | To enforce a strict inequality, we sub a tol from gamma
-  cols.add(soplex::LPColReal{1.0, soplex::DSVectorReal(), gamma - FourierBarrierSynthesisProblem::tolerance, 0});
+  // c (Objective function (η + cT) / γ) | 0 <= c <= inf
+  cols.add(soplex::LPColReal{static_cast<double>(T) / gamma, soplex::DSVectorReal(), soplex::infinity, 0});
+  // eta (Objective function (η + cT) / γ) | 0 <= eta < gamma | To enforce a strict inequality, we sub a tol from gamma
+  cols.add(
+      soplex::LPColReal{1.0 / gamma, soplex::DSVectorReal(), gamma - FourierBarrierSynthesisProblem::tolerance, 0});
   // 0 <= min_x0 <= inf
   cols.add(soplex::LPColReal{0.0, soplex::DSVectorReal(), soplex::infinity, 0});
   // -inf <= max_sx0 <= inf

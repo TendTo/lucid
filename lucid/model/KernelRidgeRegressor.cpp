@@ -173,7 +173,7 @@ double KernelRidgeRegressor::score(ConstMatrixRef evaluation_inputs, ConstMatrix
 std::unique_ptr<Estimator> KernelRidgeRegressor::clone() const {
   LUCID_TRACE("Cloning");
   std::unique_ptr<KernelRidgeRegressor> out{
-      std::make_unique<KernelRidgeRegressor>(kernel_->clone(), regularization_constant_)};
+      std::make_unique<KernelRidgeRegressor>(kernel_->clone(), regularization_constant_, tuner())};
   out->training_inputs_ = training_inputs_;
   out->coefficients_ = coefficients_;
   return out;

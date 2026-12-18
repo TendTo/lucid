@@ -29,6 +29,7 @@ double CrossValidator::fit(Estimator& estimator, ConstMatrixRef training_inputs,
   TimerGuard tg{Stats::Scoped::top() ? &Stats::Scoped::top()->value().cross_validation_timer : nullptr};
 
   std::unique_ptr<Estimator> best_estimator;
+  std::size_t best_fold = 0;
   double best_score = -std::numeric_limits<double>::infinity();
 
   const auto [train_folds, val_folds] = compute_folds(training_inputs);
@@ -41,15 +42,16 @@ double CrossValidator::fit(Estimator& estimator, ConstMatrixRef training_inputs,
     auto val_inputs{training_inputs(val_folds[i], Eigen::placeholders::all)};
     auto val_outputs{training_outputs(val_folds[i], Eigen::placeholders::all)};
 
-    if (tuner) {
-      try {
+    try {
+      // If no tuner is provided, the estimator will use its own (if any)
+      if (tuner) {
         current_estimator->fit(train_inputs, train_outputs, *tuner);
-      } catch (const std::runtime_error& e) {
-        LUCID_ERROR_FMT("Tuning failed: {}", e.what());
-        continue;
+      } else {
+        current_estimator->fit(train_inputs, train_outputs);
       }
-    } else {
-      current_estimator->fit(train_inputs, train_outputs);
+    } catch (const std::runtime_error& e) {
+      LUCID_ERROR_FMT("Tuning failed: {}", e.what());
+      continue;
     }
 
     const double new_score = scorer == nullptr ? current_estimator->score(val_inputs, val_outputs)
@@ -58,13 +60,18 @@ double CrossValidator::fit(Estimator& estimator, ConstMatrixRef training_inputs,
       LUCID_DEBUG_FMT("New best score: {} > {}", new_score, best_score);
       LUCID_TRACE_FMT("New best estimator: {}", *current_estimator);
       best_score = new_score;
-      best_estimator = current_estimator->clone();
+      best_fold = i;
+      best_estimator = std::move(current_estimator);
     }
   }
 
   if (best_estimator) {  // If at least one fold succeeded
-    estimator = *best_estimator;
-    estimator.load(*best_estimator);  // This is needed to ensure all parameters are copied
+    // Copy the best hyperparameters, then refit on the same training fold to reproduce the best model.
+    // A plain base-class assignment would slice the object, leaving the derived state (e.g., the coefficients)
+    // untouched and overwriting the estimator's own tuner.
+    estimator.load(*best_estimator);
+    estimator.consolidate(training_inputs(train_folds[best_fold], Eigen::placeholders::all),
+                          training_outputs(train_folds[best_fold], Eigen::placeholders::all));
   }
   LUCID_TRACE_FMT("=> {} produced by {}", best_score, estimator);
   return best_score;

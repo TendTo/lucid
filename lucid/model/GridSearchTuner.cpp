@@ -31,6 +31,18 @@ struct Null {};
 const RectSet X_bounds_empty{{0}, {1}};  ///< Default empty limits for the input space
 
 /**
+ * Get the @sigmal of the estimator with one value per dimension of `X_bounds`.
+ * Isotropic kernels store a single @sigmal value, which is broadcast to all dimensions.
+ * @param estimator estimator to get the @sigmal from
+ * @param X_bounds limits of the input space
+ * @return @sigmal with one value per dimension
+ */
+Vector full_sigma_l(const Estimator& estimator, const RectSet& X_bounds) {
+  const Vector& sigma_l = estimator.get<Parameter::SIGMA_L>();
+  return sigma_l.size() == 1 ? Vector::Constant(X_bounds.dimension(), sigma_l(0)) : sigma_l;
+}
+
+/**
  * Utility class to perform grid search tuning on an Estimator in parallel.
  * It captures all the relevant data for the task and then launches a future to solve the tuning process.
  * @todo The mutexes used here are not the most efficient.
@@ -103,7 +115,7 @@ class GridSearchTuning {
         estimator_.consolidate(training_inputs_, training_outputs);
         score = estimator_.score(training_inputs_, training_outputs);
       } else {
-        T feature_map{num_frequencies_, estimator_.get<Parameter::SIGMA_L>(), estimator_.get<Parameter::SIGMA_F>(),
+        T feature_map{num_frequencies_, full_sigma_l(estimator_, X_bounds_), estimator_.get<Parameter::SIGMA_F>(),
                       X_bounds_};
         Matrix training_outputs{feature_map(training_outputs_(estimator_, training_inputs_))};
         estimator_.consolidate(training_inputs_, training_outputs);
@@ -208,13 +220,13 @@ void GridSearchTuner::tune_impl(Estimator& estimator, ConstMatrixRef training_in
   // Mutex to protect access to the best parameter indices during tuning
   std::mutex index_mutex, score_mutex;
   // Prepare the shared data: the best score and the best parameter indices and the index iterator
-  double best_score = std::numeric_limits<double>::min();
+  double best_score = -std::numeric_limits<double>::infinity();
   std::vector<Index> best_parameters_indices(parameters_.size(), 0);
   IndexIterator<std::vector<Index>> it{parameters_max_indices_};
 
   // Create a vector of n_jobs GridSearchTuning objects
   std::vector<GridSearchTuning<T>> tuners;
-  tuners.reserve(parameters_.size());
+  tuners.reserve(n_jobs_);
   std::vector<std::unique_ptr<Estimator>> estimators;
   estimators.reserve(n_jobs_ - 1);
   for (std::size_t i = 0; i < n_jobs_; ++i) {
@@ -244,7 +256,7 @@ void GridSearchTuner::tune_impl(Estimator& estimator, ConstMatrixRef training_in
     // If no feature map is used, we can directly consolidate the estimator
     estimator.consolidate(training_inputs, training_outputs(estimator, training_inputs));
   } else {
-    T feature_map{num_frequencies, estimator.get<Parameter::SIGMA_L>(), estimator.get<Parameter::SIGMA_F>(), X_bounds};
+    T feature_map{num_frequencies, full_sigma_l(estimator, X_bounds), estimator.get<Parameter::SIGMA_F>(), X_bounds};
     estimator.consolidate(training_inputs, feature_map(training_outputs(estimator, training_inputs)));
   }
 }
