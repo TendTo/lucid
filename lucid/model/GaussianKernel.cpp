@@ -41,22 +41,23 @@ Matrix GaussianKernel::apply_impl(ConstMatrixRef x1, ConstMatrixRef x2, std::vec
   LUCID_CHECK_ARGUMENT_CMP(x2.cols(), >, 0);
   LUCID_CHECK_ARGUMENT_EQ(x1.cols(), x2.cols());
 
-  if (is_isotropic_ && sigma_l_.size() != x1.cols()) sigma_l_ = Vector::Constant(x1.cols(), sigma_l_.head<1>().value());
-  LUCID_CHECK_ARGUMENT_EQ(x1.cols(), sigma_l_.size());
+  // In the isotropic case, the single length scale is broadcast to the input dimension without changing sigma_l_
+  const Vector sigma_l{is_isotropic_ ? Vector::Constant(x1.cols(), sigma_l_(0)) : sigma_l_};
+  LUCID_CHECK_ARGUMENT_EQ(x1.cols(), sigma_l.size());
 
   const bool is_same_input = &x1 == &x2;
   // TODO(tend): for efficiency, we should implement a method similar to `squareform` so that we only compute a vector
   //  when we are working on a single input
   // Compute the gaussian kernel: σf^2 * exp(-0.5 * ||(x1 / σl) - (x2 / σl)||^2)
-  Matrix dist{is_same_input ? pdist<2, true, true>((x1.array().rowwise() / sigma_l_.array()).matrix())
-                            : pdist<2, true>((x1.array().rowwise() / sigma_l_.array()).matrix(),
-                                             (x2.array().rowwise() / sigma_l_.array()).matrix())};
+  Matrix dist{is_same_input ? pdist<2, true, true>((x1.array().rowwise() / sigma_l.array()).matrix())
+                            : pdist<2, true>((x1.array().rowwise() / sigma_l.array()).matrix(),
+                                             (x2.array().rowwise() / sigma_l.array()).matrix())};
   Matrix k{sigma_f_ * sigma_f_ * (-0.5 * dist.array()).exp()};
   LUCID_ASSERT(k.size() == x1.rows() * x2.rows(), "The shape of the output matrix should be equal to n1 x n2");
 
   if (gradient) {  // If we have been provided a gradient vector, let's compute the gradients
     gradient->clear();
-    gradient->reserve(sigma_l_.size() + 1);  // +1 for sigma_f
+    gradient->reserve(log_parameters_.size());  // sigma_f + sigma_l (one for isotropic, one per dim otherwise)
 
     // Gradient with respect to log sigma_f: ∂k/∂(log σf) = 2 * σf^2 * exp(-0.5 * ||(x1 / σl) - (x2 / σl)||^2) = 2 * k
     gradient->emplace_back(2.0 * k.array());
@@ -66,8 +67,8 @@ Matrix GaussianKernel::apply_impl(ConstMatrixRef x1, ConstMatrixRef x2, std::vec
       gradient->emplace_back(k.cwiseProduct(dist));
     } else {
       // otherwise, compute a separate gradient matrix for each dimension
-      const Vector sigma_l_sq{sigma_l_.array().pow(2)};
-      for (Index i = 0; i < sigma_l_.size(); ++i) {
+      const Vector sigma_l_sq{sigma_l.array().pow(2)};
+      for (Index i = 0; i < sigma_l.size(); ++i) {
         auto c = x1.col(i);
         Matrix temp = (c.replicate(1, c.rows()).rowwise() - c.transpose()).array().pow(2).matrix();
         gradient->emplace_back((temp.array() / sigma_l_sq(i)).matrix().cwiseProduct(k));

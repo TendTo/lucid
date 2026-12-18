@@ -163,10 +163,10 @@ double run_pso(int lattice_resolution, int f_max, const Set& X, const ConstMatri
 
   auto [iterations, converged, fval, xval] = optimiser.minimize(matrix_bounds, parameters.num_particles);
 
-  if (!converged) {
-    LUCID_ERROR("PSO did not converge");
-    return 0;
-  }
+  // A is (an estimate of) a maximum that is added to the LP coefficients.
+  // Returning 0 when PSO does not converge would be the most optimistic value possible, making the certificate unsound.
+  // The best value found so far is still a valid (if less tight) estimate, so we keep it.
+  if (!converged) LUCID_WARN_FMT("PSO did not converge after {} iterations, using the best value found", iterations);
 
   if (fval < -0.5) LUCID_WARN_FMT("PSO value is large: {}", -fval);
 
@@ -297,7 +297,12 @@ bool FourierBarrierCertificate::synthesize(const Optimiser& optimiser, const int
                   X_unsafe, parameters);
   const int n = static_cast<int>(X_bounds.dimension());
   const int f_max = feature_map.num_frequencies() - 1;
-  LUCID_CHECK_ARGUMENT_CMP(f_max, <=, 2 * lattice_resolution + 1);
+  // C = (1 - C_coeff * 2 * f_max / lattice_resolution)^(-n/2) is only well-defined (finite and positive)
+  // if the lattice is fine enough. This is a soundness requirement, so it is always checked.
+  if (2.0 * parameters.C_coeff * f_max >= static_cast<double>(lattice_resolution)) {
+    LUCID_INVALID_ARGUMENT_EXPECTED("lattice_resolution", lattice_resolution,
+                                    fmt::format("> 2 * C_coeff * f_max = {}", 2.0 * parameters.C_coeff * f_max));
+  }
 
   // Base periodic set between [0, 2pi] in each dimension
   const RectSet pi{Vector::Constant(n, 0), Vector::Constant(n, 2 * std::numbers::pi)};

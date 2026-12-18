@@ -30,8 +30,10 @@ Dimension KFold::num_folds(ConstMatrixRef training_inputs) const {
 std::pair<CrossValidator::SliceSelector, CrossValidator::SliceSelector> KFold::compute_folds(
     ConstMatrixRef training_inputs) const {
   LUCID_TRACE_FMT("({})", LUCID_FORMAT_MATRIX(training_inputs));
-  LUCID_ERROR_FMT("{} samples are too few for {} folds", training_inputs.rows(), num_folds_);
-  LUCID_CHECK_ARGUMENT_CMP(num_folds_, <=, training_inputs.rows());
+  if (num_folds_ > training_inputs.rows()) {
+    LUCID_INVALID_ARGUMENT_EXPECTED("training_inputs.rows()", training_inputs.rows(),
+                                    fmt::format(">= num_folds ({})", num_folds_));
+  }
 
   std::vector<Index> indices(training_inputs.rows());
   std::iota(indices.begin(), indices.end(), 0);
@@ -48,12 +50,11 @@ std::pair<CrossValidator::SliceSelector, CrossValidator::SliceSelector> KFold::c
     std::span<Index> valid_indices{start_validation_it, end_validation_it};
     std::span<Index> right_training_indices{end_validation_it, indices.end()};
 
-    training_folds.at(i).reserve(training_inputs.rows() - right_training_indices.size());
+    training_folds.at(i).reserve(training_inputs.rows() - valid_indices.size());
     training_folds.at(i).insert(training_folds.at(i).end(), left_training_indices.begin(), left_training_indices.end());
     training_folds.at(i).insert(training_folds.at(i).end(), right_training_indices.begin(),
                                 right_training_indices.end());
 
-    validation_folds.reserve(num_folds_);
     validation_folds.at(i).insert(validation_folds.at(i).end(), valid_indices.begin(), valid_indices.end());
 
     LUCID_ASSERT(

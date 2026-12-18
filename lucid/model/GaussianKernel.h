@@ -58,7 +58,7 @@ class GaussianKernel final : public Kernel {
   /**
    * Get read-only access to the @sigmal of the kernel.
    * If the kernel is isotropic, the size of the vector will be 1, regardless of the input dimension.
-   * @return dimension of the kernel
+   * @return @sigmal value(s) of the kernel
    */
   [[nodiscard]] const Vector& sigma_l() const { return sigma_l_; }
 
@@ -77,7 +77,7 @@ class GaussianKernel final : public Kernel {
   [[nodiscard]] double get_d(Parameter parameter) const override;
   [[nodiscard]] const Vector& get_v(Parameter parameter) const override;
 
-  mutable Vector sigma_l_;  ///< @sigmal value
+  Vector sigma_l_;          ///< @sigmal value. If the kernel is isotropic, it contains a single element
   Vector log_parameters_;   ///< [ @sigmaf @sigmal ] value in log space. Used for optimization
   double sigma_f_;          ///< @sigmaf value
   bool is_isotropic_;       ///< True if the kernel is isotropic (i.e., @sigmal is the same for all dimensions)

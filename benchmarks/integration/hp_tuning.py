@@ -12,7 +12,8 @@ def score_estimator(config: Configuration):
     # SCORE
     feature_map = LinearTruncatedFourierFeatureMap(
         num_frequencies=config.num_frequencies,
-        sigma_l=config.estimator.get(Parameter.SIGMA_L),
+        # Isotropic kernels store a single sigma_l, so broadcast it to the input dimension
+        sigma_l=np.broadcast_to(config.estimator.get(Parameter.SIGMA_L), (config.X_bounds.dimension,)).copy(),
         sigma_f=config.estimator.get(Parameter.SIGMA_F),
         X_bounds=config.X_bounds,
     )
@@ -21,7 +22,8 @@ def score_estimator(config: Configuration):
     log.info(f"Score T {config.estimator.score(config.x_samples, feature_map(config.xp_samples))}")
     if config.system_dynamics:
         new_x_samples = config.X_bounds.sample(config.num_samples)
-        new_xp_samples = config.system_dynamics(new_x_samples) + (np.random.normal(scale=config.noise_scale))
+        new_xp_samples = config.system_dynamics(new_x_samples)
+        new_xp_samples = new_xp_samples + np.random.normal(scale=config.noise_scale, size=new_xp_samples.shape)
         log.info(f"Score new {config.estimator.score(new_x_samples, feature_map(new_xp_samples))}")
 
 
@@ -56,9 +58,9 @@ def hp_tuning(file_path: str, grid: "dict[Parameter, ParameterValuesType]"):
         random.seed(config.seed)
     if config.system_dynamics and len(config.x_samples) == 0 and len(config.xp_samples) == 0:
         log.info("Sampling x_samples and xp_samples from bounds")
-        f = lambda x: config.system_dynamics(x) + (np.random.normal(scale=config.noise_scale))
         config.x_samples = config.X_bounds.sample(config.num_samples)
-        config.xp_samples = f(config.x_samples)
+        xp_samples = config.system_dynamics(config.x_samples)
+        config.xp_samples = xp_samples + np.random.normal(scale=config.noise_scale, size=xp_samples.shape)
     config.estimator = config.get_estimator()
 
     assert_or_raise(len(config.x_samples) > 0, "No samples to use for the scenario")

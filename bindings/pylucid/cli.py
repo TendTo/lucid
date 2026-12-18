@@ -172,9 +172,9 @@ class Configuration(Namespace):
                 "If no outputs are provided, 'system_dynamics' must be specified",
             )
             # If xp_samples is not provided, compute it using the system dynamics function
-            # Noisy system dynamics
-            f = lambda x: self.system_dynamics(x) + np.random.normal(scale=self.noise_scale)
-            self.xp_samples = f(self.x_samples)
+            # Noisy system dynamics: independent gaussian noise for each component of each sample
+            xp_samples = self.system_dynamics(self.x_samples)
+            self.xp_samples = xp_samples + np.random.normal(scale=self.noise_scale, size=xp_samples.shape)
 
     @classmethod
     def set_to_dict(cls, set: "Set") -> dict:

@@ -10,7 +10,7 @@ module(
 #################################################################################
 
 # Apache License 2.0 | rules_cc for building C++ libraries with Bazel
-bazel_dep(name = "rules_cc", version = "0.2.18")
+bazel_dep(name = "rules_cc", version = "0.2.31")
 
 # Apache License 2.0 | utility rules for Bazel
 bazel_dep(name = "bazel_skylib", version = "1.9.0")
