@@ -35,5 +35,5 @@ lucid_cc_googletest(
 
 lucid_cc_googletest(
     name = "test_print",
-    deps = ["//lucid:lucid_hdr"],
+    deps = ["//lucid"],
 )

@@ -7,17 +7,13 @@ You can either run it withing the Bazel environment, or you can install it in yo
 > [!NOTE]  
 > All bindings use the C++ Lucid library under the hood, which means that you need to ensure all the requirements listed in the [Installation](Installation.md) section are met.
 
-> [!IMPORTANT]  
-> Building the bindings on Windows with GUI support requires an additional step.
-> See the [Building on Windows](#building-on-windows) section for more details.
-
 ## Installing Pylucid (pre-built)
 
 We provide a pre-built Pylucid package that can be installed directly with pip without requiring any compilation.
 
 ### Requirements
 
-- [Python](https://www.python.org/) 3.9 or higher
+- [Python](https://www.python.org/) 3.10 or higher
 - [Linux, Glibc >= 2.35](https://gist.github.com/richardlau/6a01d7829cc33ddab35269dacc127680), [Windows](https://www.microsoft.com/windows) or [ARM macOS](https://www.apple.com/macos/) operating system
 - (_Optional_) [Gurobi licence](https://www.gurobi.com/)
 
@@ -99,22 +95,6 @@ bazel run //path/to/your/script:your_script
 
 [//]: # "@end-tab"
 [//]: # "@end-tabbed"
-
-### Building on Windows
-
-The Javascript Bazel rules, needed to build the GUI, have limited support for Windows, so you need to run the build script manually.
-First, ensure you have the required dependencies installed:
-
-- [Node.js](https://nodejs.org/)
-- [pnpm](https://pnpm.io/)
-
-Then, run the following command from the `lucid` root directory:
-
-```bash
-scripts\build_frontend.bat
-```
-
-You can then follow the standard [installation procedure](#installing-pylucid).
 
 ## Use
 

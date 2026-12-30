@@ -1,0 +1,31 @@
+/**
+ * @author TendTo (https://github.com/TendTo)
+ * @copyright 2026 lucid
+ * @licence Apache-2.0 license
+ * @file
+ * Header containing the metadata of the lucid library.
+ */
+#pragma once
+
+/** Name of the library. */
+#define LUCID_PROGRAM_NAME     "@LUCID_NAME@"
+/** Version of the library as a string, e.g., `"0.0.3"`. */
+#define LUCID_VERSION_STRING   "@LUCID_VERSION@"
+/** Version of the library as an unquoted token. Use `LUCID_VERSION_STRING` or the numeric components instead. */
+#define LUCID_VERSION_FULL      @LUCID_VERSION@
+/** Major version of the library, as an integer. */
+#define LUCID_VERSION_MAJOR     @LUCID_VERSION_MAJOR@
+/** Minor version of the library, as an integer. */
+#define LUCID_VERSION_MINOR     @LUCID_VERSION_MINOR@
+/** Patch version of the library, as an integer. */
+#define LUCID_VERSION_REVISION  @LUCID_VERSION_PATCH@
+/** Short description of the library. */
+#define LUCID_DESCRIPTION      "@LUCID_DESCRIPTION@"
+
+/**
+ * String identifying the version of the library and the mode it was built in.
+ * @code
+ * std::cout << lucid_status_string << std::endl;
+ * @endcode
+ */
+extern const char* lucid_status_string;

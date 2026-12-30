@@ -6,12 +6,12 @@ on:
   #   branches: [main]
   #   paths:
   #     - "lucid/**"
-  #     - "test/**"
+  #     - "tests/**"
   # pull_request:
   #   branches: [main]
   #   paths:
   #     - "lucid/**"
-  #     - "test/**"
+  #     - "tests/**"
 
 env:
   LUCID_FLAGS: --enable_gurobi_build=False --enable_matplotlib_build=False
@@ -28,11 +28,11 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/bazel-cache
 
       - name: Build
-        run: bazel build ${{ env.LUCID_FLAGS }} //lucid
+        run: bazel build ${{ env.LUCID_FLAGS }} //lucid:lucid_bin
 
   lint:
     strategy:
@@ -43,7 +43,7 @@ jobs:
     needs: build
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/bazel-cache
 
       - name: Lint
@@ -59,7 +59,7 @@ jobs:
     if: false # Temporarily disabled due to performance
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/bazel-cache
 
       - name: Test
@@ -75,7 +75,7 @@ jobs:
     if: false # Temporarily disabled due to faulty integration
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/bazel-cache
 
       - name: Test
@@ -90,7 +90,7 @@ jobs:
     needs: build
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/bazel-cache
 
       - name: Test

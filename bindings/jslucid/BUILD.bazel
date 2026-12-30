@@ -122,23 +122,24 @@ genrule(
     -e 's/new(_0: any): MultiSet;/new(sets: Set\\[\\]): MultiSet;/g' \\
      $(SRCS) > $(OUTS)
     """,
+    # -creplace expects a regex, so the parentheses must be escaped, and is case-sensitive, like sed
     cmd_ps = """
-    Get-Content $(SRCS) | ForEach-Object { $_ -replace 'x_samples: any', 'x_samples: number[][] | null' `
-    -replace 'xp_samples: any', 'xp_samples: number[][] | null' `
-    -replace 'f_xp_samples: any', 'f_xp_samples: number[][] | null' `
-    -replace 'x_lattice: any', 'x_lattice: number[][]' `
-    -replace 'xp_lattice: any', 'xp_lattice: number[][]' `
-    -replace 'B_lattice: any', 'B_lattice: number[]' `
-    -replace 'Bp_lattice: any', 'Bp_lattice: number[]' `
-    -replace 'Bp_lattice_est: any', 'Bp_lattice_est: number[]' `
-    -replace 'sigma_l: any', 'sigma_l: number[]' `
-    -replace 'feature_sigma_l: any', 'feature_sigma_l: number[]' `
-    -replace 'system_dynamics: any', 'system_dynamics: (m: Float64Array, rows: number, cols: number) => void' `
-    -replace 'set_sink(_0: any): void', 'set_sink(cb: (msg: string) => void): void' `
-    -replace 'new(_0: any): RectSet;', 'new(bounds: [number, number][]): RectSet;' `
-    -replace 'new(_0: any, _1: number): SphereSet;', 'new(center: number[], radius: number): SphereSet;' `
-    -replace 'new(_0: any, _1: any): EllipseSet;', 'new(center: number[], radii: number[]): EllipseSet;' `
-    -replace 'new(_0: any): MultiSet;', 'new(sets: Set[]): MultiSet;' } | Set-Content $(OUTS)
+    Get-Content $(SRCS) | ForEach-Object { $$_ -creplace 'x_samples: any', 'x_samples: number[][] | null' `
+    -creplace 'xp_samples: any', 'xp_samples: number[][] | null' `
+    -creplace 'f_xp_samples: any', 'f_xp_samples: number[][] | null' `
+    -creplace 'x_lattice: any', 'x_lattice: number[][]' `
+    -creplace 'xp_lattice: any', 'xp_lattice: number[][]' `
+    -creplace 'B_lattice: any', 'B_lattice: number[]' `
+    -creplace 'Bp_lattice: any', 'Bp_lattice: number[]' `
+    -creplace 'Bp_lattice_est: any', 'Bp_lattice_est: number[]' `
+    -creplace 'sigma_l: any', 'sigma_l: number[]' `
+    -creplace 'feature_sigma_l: any', 'feature_sigma_l: number[]' `
+    -creplace 'system_dynamics: any', 'system_dynamics: (m: Float64Array, rows: number, cols: number) => void' `
+    -creplace 'set_sink\\(_0: any\\): void', 'set_sink(cb: (msg: string) => void): void' `
+    -creplace 'new\\(_0: any\\): RectSet;', 'new(bounds: [number, number][]): RectSet;' `
+    -creplace 'new\\(_0: any, _1: number\\): SphereSet;', 'new(center: number[], radius: number): SphereSet;' `
+    -creplace 'new\\(_0: any, _1: any\\): EllipseSet;', 'new(center: number[], radii: number[]): EllipseSet;' `
+    -creplace 'new\\(_0: any\\): MultiSet;', 'new(sets: Set[]): MultiSet;' } | Set-Content $(OUTS)
     """,
     visibility = ["//visibility:public"],
 )

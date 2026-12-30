@@ -1,6 +1,5 @@
-load("@rules_python//python:pip.bzl", "whl_filegroup")
 load("//tools:cpplint.bzl", "cpplint")
-load("//tools:rules_cc.bzl", "lucid_cc_library", "lucid_hdrs_tar", "lucid_pybind_library", "lucid_srcs")
+load("//tools:rules_cc.bzl", "lucid_cc_library", "lucid_pkg_headers", "lucid_pybind_library", "lucid_srcs")
 
 package(default_visibility = [
     "//bindings:__subpackages__",
@@ -10,18 +9,12 @@ package(default_visibility = [
 
 lucid_srcs(name = "srcs")
 
-lucid_hdrs_tar(
-    name = "hdrs_tar",
+lucid_pkg_headers(
+    name = "headers",
     subfolder = "util",
 )
 
 cpplint()
-
-whl_filegroup(
-    name = "numpy_headers",
-    pattern = "numpy/_core/include",
-    whl = "@pypi//numpy:whl",
-)
 
 lucid_pybind_library(
     name = "matplotlib",

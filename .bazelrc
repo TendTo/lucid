@@ -1,8 +1,9 @@
 startup --windows_enable_symlinks
 
-# Workspace status command
 build --enable_platform_specific_config
-build --experimental_cc_shared_library
+build --incompatible_default_to_explicit_init_py
+build --features=-default_cpp_std
+build --features=external_include_paths
 build --@spdlog//:header_only=False
 
 # Flag aliases
@@ -25,16 +26,16 @@ build --flag_alias=python_version=@rules_python//python/config_settings:python_v
 
 # Default build
 build:windows --cxxopt=/std:c++20 --cxxopt=/utf-8
-build:windows --workspace_status_command=tools/workspace_status.bat
 build:windows --enable_runfiles
+# By default, rules_js starts its tools with bash, which fails if the first bash in the PATH is the WSL one.
+# The hermetic launcher is a native executable that does not need bash at all.
+build:windows --@aspect_rules_js//js:use_hermetic_launcher
 
 build:linux --cxxopt=-std=c++20
-build:linux --workspace_status_command=tools/workspace_status.sh
 # Produce debugging information in DWARF 4 format that the gold linker can parse.
 # build:linux --cxxopt=-gdwarf-4
 
 build:macos --cxxopt=-std=c++20
-build:macos --workspace_status_command=tools/workspace_status.sh
 
 # Debug build
 build:dbg --compilation_mode=dbg
@@ -56,6 +57,13 @@ build:py --enable_matplotlib_build=False
 build:py --enable_omp_build
 
 # Building js bindings
+# The code is compiled by emscripten (clang) on every OS, so the flags of the host compiler must not be used.
+# On Windows, they are the MSVC ones, which clang does not understand.
+build:js --noenable_platform_specific_config
+build:js --cxxopt=-std=c++20
+# Still needed on Windows, see build:windows
+build:js --enable_runfiles
+build:js --@aspect_rules_js//js:use_hermetic_launcher
 build:js --compilation_mode=opt
 build:js --enable_static_build
 build:js --enable_js_build
@@ -81,6 +89,8 @@ build:msan --cxxopt=-fno-common
 build:msan --cxxopt=-fsanitize=leak
 build:msan --cxxopt=-fsanitize=address
 build:msan --cxxopt=-fsanitize=undefined
+# Make any undefined behaviour fail the tests, instead of just printing a message
+build:msan --cxxopt=-fno-sanitize-recover=all
 build:msan --cxxopt=-fsanitize-address-use-after-scope
 build:msan --cxxopt=-O0
 build:msan --cxxopt=-fno-stack-protector
@@ -114,3 +124,4 @@ build:tsan --linkopt=-fsanitize=thread
 # Dependency clean
 build:dwyu --aspects=//tools:dwyu.bzl%dwyu
 build:dwyu --output_groups=dwyu
+build:dwyu --keep_going

@@ -143,7 +143,7 @@ def valid_header(filename: str) -> bool:
 
 def main():
     if len(sys.argv) < 2:
-        print("Usage: python _doxygen_docstring_extractor.py <input-header-file> [output-file]")
+        print("Usage: python doxygen_docstring_extractor.py <input-header-file> [output-file]")
         sys.exit(1)
     # Filter out all non-header files
     headers = [f for f in sys.argv[1:-1] if valid_header(f)]

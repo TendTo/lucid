@@ -11,9 +11,9 @@ runs:
   using: 'composite'
   steps:
     - name: Cache Bazel
-      uses: bazel-contrib/setup-bazel@0.15.0
+      uses: bazel-contrib/setup-bazel@0.19.1
       with:
         bazelisk-cache: true
-        disk-cache: ${{ runner.os }}-bazel-${{ hashFiles('.bazelversion', '.bazelrc', 'MODULE.bazel') }}-${{ inputs.additional-cache-key }}
+        disk-cache: ${{ runner.os }}-${{ inputs.additional-cache-key }}
         repository-cache: true
         external-cache: true

@@ -14,7 +14,7 @@ lucid_cc_googletest(
         "//conditions:default": {},
     }),
     deps = [
-        "//lucid:lucid_hdr",
+        "//lucid",
         "//lucid/lib:eigen",
         "//lucid/lib:gurobi",
         "//lucid/util:math",
@@ -34,7 +34,7 @@ lucid_cc_googletest(
         "//conditions:default": {},
     }),
     deps = [
-        "//lucid:lucid_hdr",
+        "//lucid",
         "//lucid/lib:eigen",
         "//lucid/lib:gurobi",
         "//lucid/util:error",
@@ -53,5 +53,5 @@ lucid_cc_googletest(
         "//tools:gurobi_build": {"GRB_LICENSE_FILE": "$(location gurobi.lic)"},
         "//conditions:default": {},
     }),
-    deps = ["//lucid:lucid_hdr"],
+    deps = ["//lucid"],
 )

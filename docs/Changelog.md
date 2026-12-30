@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [NEXT.VERSION]
+
+### Added
+
+- `//lucid:install` target to install the headers and the libraries, to use them outside of Bazel. On Windows, only the static library is available
+- `lucid_status_string`, describing the version of the library and the mode it was built in
+- `scripts/precommit.sh` and `scripts/precommit.ps1`, to run all the checks before a commit
+
+### Changed
+
+- `//lucid` is now the library (previously `//lucid:lucid_hdr`), while the executable is `//lucid:lucid_bin`
+- When installing pylucid from source, the Bazel build is cached in `~/.cache/bazel-lucid-disk-cache-py`. Use the `LUCID_BAZEL_DISK_CACHE` environment variable to change the location
+- When installing pylucid from source, the Bazel server is left running, unless the `LUCID_BAZEL_SHUTDOWN` environment variable is set
+- Update dependencies version
+- On Windows, the GUI frontend is built by Bazel. Node.js and pnpm are no longer required
+
+### Removed
+
+- Support for Python 3.9
+- `LUCID_VERSION_REPOSTAT` macro
+
 ## [0.0.3]
 
 ### Added

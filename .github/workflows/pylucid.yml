@@ -7,13 +7,13 @@ on:
   #   paths:
   #     - "lucid/**"
   #     - "bindings/pylucid/**"
-  #     - "test/**"
+  #     - "tests/**"
   # pull_request:
   #   branches: [main]
   #   paths:
   #     - "lucid/**"
   #     - "bindings/pylucid/**"
-  #     - "test/**"
+  #     - "tests/**"
   push:
     tags:
       - "*.*.*"
@@ -32,7 +32,6 @@ jobs:
           - macos-latest
           - windows-latest
         python_version:
-          - "3.9"
           - "3.10"
           - "3.11"
           - "3.12"
@@ -40,12 +39,10 @@ jobs:
           # - "3.14" Need to upgrade gurobi to 13 first
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/bazel-cache
         with:
           additional-cache-key: ${{ matrix.python_version }}
-      - uses: ./.github/actions/frontend-setup
-        if: matrix.os == 'windows-latest'
       - name: Install openmp on macOS
         if: matrix.os == 'macos-latest'
         run: |
@@ -68,7 +65,6 @@ jobs:
           - macos-14
           - windows-latest
         python_version:
-          - "3.9"
           - "3.10"
           - "3.11"
           - "3.12"
@@ -76,7 +72,7 @@ jobs:
           # - "3.14" Need to upgrade gurobi to 13 first
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/gurobi-lib
         id: gurobi-lib
         with:
@@ -85,8 +81,6 @@ jobs:
       - uses: ./.github/actions/bazel-cache
         with:
           additional-cache-key: ${{ matrix.python_version }}
-      - uses: ./.github/actions/frontend-setup
-        if: matrix.os == 'windows-latest'
 
       # - name: Install openmp on macOS
       #   if: matrix.os == 'macos-latest'
@@ -96,7 +90,7 @@ jobs:
       #     export CXX=/usr/local/opt/llvm/bin/clang++
 
       - name: Install python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: "${{ matrix.python_version }}"
           cache: "pip"

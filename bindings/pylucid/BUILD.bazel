@@ -1,9 +1,7 @@
 load("@aspect_bazel_lib//lib:copy_directory.bzl", "copy_directory")
-load("@pypi//:requirements.bzl", "requirement")
+load("@lucid_pypi//:requirements.bzl", "requirement")
 load("@rules_python//python:defs.bzl", "py_binary", "py_library")
-load("@rules_python//python:packaging.bzl", "py_wheel")
 load("//tools:rules_cc.bzl", "lucid_pybind_extension", "lucid_pybind_library")
-load("//tools:variables.bzl", "LUCID_AUTHOR", "LUCID_AUTHOR_EMAIL", "LUCID_CLASSIFIERS", "LUCID_DESCRIPTION", "LUCID_HOMEPAGE", "LUCID_LICENSE", "LUCID_SOURCE", "LUCID_TRACKER", "LUCID_VERSION")
 
 exports_files(["configuration_schema.json"])
 
@@ -14,16 +12,10 @@ lucid_pybind_library(
     visibility = ["//lucid:__subpackages__"],
 )
 
-# The following is a workaround since, on windows, rules_js does not work properly.
-# Instead, we expect the frontend to be built with npm and then copied over.
+# The GUI expects to find the frontend in the same directory as the python files
 copy_directory(
     name = "frontend",
-    src = select(
-        {
-            "@platforms//os:windows": "//frontend:build",
-            "//conditions:default": "//frontend",
-        },
-    ),
+    src = "//frontend",
     out = "frontend",
 )
 
@@ -35,7 +27,7 @@ lucid_pybind_extension(
         "pylucid.h",
         "util.cpp",
         "verification.cpp",
-        ":doxygen_docstring_extractor",
+        ":doxygen_docstrings",
     ],
     linkstatic = select({
         "//tools:static_build": True,
@@ -119,40 +111,6 @@ py_binary(
     ],
 )
 
-py_binary(
-    name = "stubgen_bin",
-    srcs = ["_stubgen.py"],
-    imports = [".."],
-    main = "_stubgen.py",
-    python_version = "PY3",
-    deps = [
-        requirement("pybind11_stubgen"),
-        requirement("numpy"),
-        requirement("scipy"),
-        requirement("pyparsing"),
-        requirement("sympy"),
-        requirement("pyyaml"),
-        requirement("jsonschema"),
-    ] + select({
-        "//tools:gurobi_build": [requirement("gurobipy")],
-        "//conditions:default": [],
-    }) + select({
-        "//tools:cuda_build": [requirement("cuda-pathfinder")],
-        "//conditions:default": [],
-    }),
-)
-
-py_binary(
-    name = "doxygen_docstring_extractor_bin",
-    srcs = ["_doxygen_docstring_extractor.py"],
-    imports = [".."],
-    main = "_doxygen_docstring_extractor.py",
-    python_version = "PY3",
-    deps = [
-        requirement("cxxheaderparser"),
-    ],
-)
-
 genrule(
     name = "stubgen",
     srcs = [
@@ -168,22 +126,22 @@ genrule(
         "__init__.pyi",
         "py.typed",
     ],
-    cmd = "$(location :stubgen_bin) --lib $(locations :pylucid_lib) --outs $(OUTS)",
-    cmd_bat = "$(location :stubgen_bin) --lib $(locations :pylucid_lib) --outs $(OUTS)",
-    tools = [":stubgen_bin"],
+    cmd = "$(location //tools:stubgen) --lib $(locations :pylucid_lib) --outs $(OUTS)",
+    cmd_bat = "$(location //tools:stubgen) --lib $(locations :pylucid_lib) --outs $(OUTS)",
+    tools = ["//tools:stubgen"],
 )
 
 genrule(
-    name = "doxygen_docstring_extractor",
+    name = "doxygen_docstrings",
     srcs = [
         "//lucid:all_srcs",
     ],
     outs = [
         "doxygen_docstrings.h",
     ],
-    cmd = "$(location :doxygen_docstring_extractor_bin) $(SRCS) $(OUTS)",
-    cmd_bat = "$(location :doxygen_docstring_extractor_bin) $(SRCS) $(OUTS)",
-    tools = [":doxygen_docstring_extractor_bin"],
+    cmd = "$(location //tools:docgen) $(SRCS) $(OUTS)",
+    cmd_bat = "$(location //tools:docgen) $(SRCS) $(OUTS)",
+    tools = ["//tools:docgen"],
 )
 
 filegroup(
@@ -198,37 +156,4 @@ filegroup(
         "//tools:gui_build": [":frontend"],
         "//conditions:default": [],
     }),
-)
-
-py_wheel(
-    name = "pylucid_wheel",
-    abi = "$(PYTHON_ABI_TAG)",
-    author = LUCID_AUTHOR,
-    author_email = LUCID_AUTHOR_EMAIL,
-    classifiers = LUCID_CLASSIFIERS,
-    description_content_type = "text/markdown",
-    description_file = "//:README.md",
-    distribution = "pylucid",
-    entry_points = {
-        "console_scripts": ["pylucid = pylucid.__main__:main"],
-    },
-    homepage = LUCID_HOMEPAGE,
-    license = LUCID_LICENSE,
-    platform = select({
-        "@bazel_tools//src/conditions:windows_x64": "win_amd64",
-        "@bazel_tools//src/conditions:windows_arm64": "win_arm64",
-        "@bazel_tools//src/conditions:darwin_x86_64": "macosx_12_0_x86_64",
-        "@bazel_tools//src/conditions:darwin_arm64": "macosx_12_0_arm64",
-        "@bazel_tools//src/conditions:linux_x86_64": "manylinux_2_34_x86_64",
-        "@bazel_tools//src/conditions:linux_aarch64": "manylinux_2_34_aarch64",
-    }),
-    project_urls = {
-        "Source": LUCID_SOURCE,
-        "Tracker": LUCID_TRACKER,
-    },
-    python_tag = "$(PYTHON_TAG)",
-    summary = LUCID_DESCRIPTION,
-    toolchains = ["//tools:make_var_substitution"],
-    version = LUCID_VERSION,
-    deps = [":pylucid_files"],
 )

@@ -23,12 +23,8 @@ The folder structure is as follows:
 ├── tools                   # Tools and scripts
 │   ├── BUILD.bazel
 │   ├── cpplint.bzl         # cpplint rules
-│   ├── generate_version_header.bat # Script to generate version header (Windows)
-│   ├── generate_version_header.sh  # Script to generate version header (Linux)
 │   ├── git_archive.bzl
-│   ├── rules_cc.bzl
-│   ├── workspace_status.bat # Script to generate the stable-status.txt file (Windows)
-│   └── workspace_status.sh  # Script to generate the stable-status.txt file (Linux)
+│   └── rules_cc.bzl
 ├── .bazelignore    # Bazel ignore file
 ├── .bazelrc        # Bazel configuration file
 ├── .bazelversion   # Bazel version lock file
@@ -43,22 +39,22 @@ The folder structure is as follows:
 ```bash
 # Build the main application.
 # The executable can be found in the bazel-bin/lucid directory
-bazel build //lucid
+bazel build //lucid:lucid_bin
 ```
 
 ```bash
 # Run the main application and pass an argument (e.g. 2)
-bazel run //lucid -- 2
+bazel run //lucid:lucid_bin -- 2
 ```
 
 ```bash
 # Build the main application in debug mode
-bazel build //lucid --config=dbg
+bazel build //lucid:lucid_bin --config=dbg
 ```
 
 ```bash
 # Build the main application in release mode
-bazel run //lucid --config=opt
+bazel run //lucid:lucid_bin --config=opt
 ```
 
 ```bash
@@ -104,14 +100,14 @@ bazel query --noimplicit_deps --notool_deps 'deps(//lucid)'
 ```
 
 ```bash
-# Build the wheel for the python bindings
-# The wheel can be found in the bazel-bin/pylucid directory
-bazel build --config=py --python_version=3.13 //bindings/pylucid:pylucid_wheel
+# Update the hashes in tools/requirements.txt, after changing a version. Requires uv (https://docs.astral.sh/uv/).
+# All versions must be pinned with '=='. Without '--upgrade', the old hashes are silently kept
+uv pip compile tools/requirements.txt -o tools/requirements.txt --upgrade --universal --no-deps --generate-hashes --no-annotate --python-version 3.10 --custom-compile-command "see 'Utility commands' in docs/Contributing.md"
 ```
 
 ```bash
 # Run the python bindings tests
-bazel test --config=py --python_version=3.13 //bindings/pylucid/tests/...
+bazel test --config=py --python_version=3.13 //tests/bindings/pylucid/...
 ```
 
 ```bash

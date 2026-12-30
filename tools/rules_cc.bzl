@@ -4,8 +4,9 @@ Inspired by Drake's drake.bzl file https://github.com/RobotLocomotion/drake/blob
 """
 
 load("@pybind11_bazel//:build_defs.bzl", "pybind_extension", "pybind_library")
-load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
-load("@rules_pkg//:pkg.bzl", "pkg_tar")
+load("@rules_cc//cc:cc_static_library.bzl", "cc_static_library")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_shared_library", "cc_test")
+load("@rules_pkg//pkg:mappings.bzl", "pkg_files")
 
 # The CXX_FLAGS will be enabled for all C++ rules in the project
 # building with any linux compiler.
@@ -253,6 +254,45 @@ def lucid_cc_library(
         linkstatic = _get_static(linkstatic),
         defines = _get_defines(defines),
         features = _get_features(features),
+        **kwargs
+    )
+
+def lucid_cc_shared_library(name, deps, shared_lib_name = None, **kwargs):
+    """Creates a rule to declare a C++ shared library.
+
+    Args:
+        name: The name of the library.
+        deps: A list of dependencies. Will be inherited by dependents.
+        shared_lib_name: The name of the shared library file.
+            If the extension is not provided, it will be inferred based on the platform.
+            If not provided, it will be inferred from the name.
+        **kwargs: Additional arguments to pass to cc_shared_library.
+    """
+    if type(shared_lib_name) == "string" and "." not in shared_lib_name:
+        shared_lib_name = select({
+            "//tools:msvc_cl_build": shared_lib_name + ".dll",
+            "//tools:clang_cl_build": shared_lib_name + ".dll",
+            "//conditions:default": "lib" + shared_lib_name + ".so",
+        })
+
+    cc_shared_library(
+        name = name,
+        deps = deps,
+        shared_lib_name = shared_lib_name,
+        **kwargs
+    )
+
+def lucid_cc_static_library(name, deps, **kwargs):
+    """Creates a rule to declare a C++ static library.
+
+    Args:
+        name: The name of the library.
+        deps: A list of dependencies. Will be inherited by dependents.
+        **kwargs: Additional arguments to pass to cc_library.
+    """
+    cc_static_library(
+        name = name,
+        deps = deps,
         **kwargs
     )
 
@@ -525,25 +565,23 @@ def lucid_srcs(name, srcs = None, hdrs = None, deps = [], subfolder = "", visibi
         visibility = visibility,
     )
 
-def lucid_hdrs_tar(name, hdrs = None, deps = [], subfolder = "", visibility = ["//visibility:public"]):
-    """Returns three different lists of source files based on the name.
+def lucid_pkg_headers(name, hdrs = None, subfolder = "", visibility = ["//lucid:__subpackages__"]):
+    """Collects the headers of a package, so that they can be installed by the `//lucid:install` target.
+
+    A glob does not cross package boundaries, so each package must declare its own headers.
 
     Args:
-        name: The name of the target. If the name is "srcs", the default "srcs", "hdrs", and "all_srcs" will be used.
-            Otherwise, "srcs_" + name, "hdrs_" + name, and "all_srcs_" + name will be used.
-        hdrs: A list of header files to include in the filegroup. If None, common c++ header files extensions will be used.
-        subfolder: The subfolder to use for the tarball.
-        deps: A list of dependencies. Used for the all_srcs filegroup.
-        visibility: A list of visibility labels to apply to the filegroups.
+        name: The name of the target.
+        hdrs: A list of header files to install. If None, common c++ header files extensions will be used.
+        subfolder: The subfolder of `include/lucid` the headers will be installed to.
+        visibility: A list of visibility labels to apply to the target.
     """
     if hdrs == None:
         hdrs = native.glob(["*.h", "*.hpp"], allow_empty = True)
-    pkg_tar(
+    pkg_files(
         name = name,
         srcs = hdrs,
-        extension = "tar.gz",
-        package_dir = subfolder,
-        deps = deps,
+        prefix = "include/lucid/" + subfolder if subfolder else "include/lucid",
         visibility = visibility,
     )
 

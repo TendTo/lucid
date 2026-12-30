@@ -1,16 +1,14 @@
 """A BUILD file providing the configuration for the project."""
 
 load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
-load("@pypi//:requirements.bzl", "requirement")
+load("@lucid_pypi//:requirements.bzl", "requirement")
 load("@rules_python//python:defs.bzl", "py_binary")
-load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//tools:make_var_substitution.bzl", "make_var_substitution")
 load("//tools:variables.bzl", "LUCID_DESCRIPTION", "LUCID_VERSION", "expose_variable")
 
 package(default_visibility = ["//visibility:public"])
 
 exports_files([
-    "generate_version_header.bat",
     "pytest_main.py",
     "requirements.txt",
     "ignore_includes.json",
@@ -35,7 +33,7 @@ expose_variable(
 #
 # Pass them to bazel with --//tools:<flag>=<value>
 # Example:
-# bazel build //lucid:main --//tools:enable_dynamic_build=True
+# bazel build //lucid --//tools:enable_dynamic_build=True
 ######################################################################################
 
 bool_flag(
@@ -262,19 +260,50 @@ config_setting(
 )
 
 ###########################################
-# Version header script
-###########################################
-
-sh_binary(
-    name = "generate_version_header",
-    srcs = ["generate_version_header.sh"],
-)
-
-###########################################
 # Make variable substitution toolchain
 ###########################################
 make_var_substitution(
     name = "make_var_substitution",
+)
+
+###########################################
+# Docstrings and stubs of the Python bindings
+#
+# The names of these targets, like the one of the lucid_pypi hub, are short on purpose:
+# they are part of the path of the Python packages, which on Windows must be shorter than 260 characters,
+# unless long paths are enabled
+###########################################
+
+# Generate the stubs of the Python bindings
+py_binary(
+    name = "stubgen",
+    srcs = ["stubgen.py"],
+    main = "stubgen.py",
+    python_version = "PY3",
+    deps = [
+        requirement("pybind11_stubgen"),
+        requirement("numpy"),
+        requirement("scipy"),
+        requirement("pyparsing"),
+        requirement("sympy"),
+        requirement("pyyaml"),
+        requirement("jsonschema"),
+    ] + select({
+        "//tools:gurobi_build": [requirement("gurobipy")],
+        "//conditions:default": [],
+    }) + select({
+        "//tools:cuda_build": [requirement("cuda-pathfinder")],
+        "//conditions:default": [],
+    }),
+)
+
+# Generate the docstrings of the Python bindings from the Doxygen documentation of the C++ headers
+py_binary(
+    name = "docgen",
+    srcs = ["doxygen_docstring_extractor.py"],
+    main = "doxygen_docstring_extractor.py",
+    python_version = "PY3",
+    deps = [requirement("cxxheaderparser")],
 )
 
 ###########################################

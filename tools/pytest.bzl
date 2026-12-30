@@ -1,6 +1,6 @@
 """Macro with some preconfigurations for testing with pytest."""
 
-load("@pypi//:requirements.bzl", "requirement")
+load("@lucid_pypi//:requirements.bzl", "requirement")
 load("@rules_python//python:defs.bzl", "py_test")
 
 def pytest_test(name, srcs, deps = [], args = [], **kwargs):

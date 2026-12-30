@@ -124,6 +124,22 @@ This can happen for a variety of reasons, usually related to the web server bein
 The simplest solution is to restart the process.
 To stop the server, you can press `Ctrl+C` in the terminal where the GUI was launched or simply kill the terminal session.
 
+#### Python packages not found on Windows
+
+Errors such as `ModuleNotFoundError` or `ImportError` when building or testing the Python bindings are usually caused by paths longer than 260 characters.
+Either enable the long paths, from a PowerShell with administrator privileges,
+
+```powershell
+Set-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem LongPathsEnabled 1
+```
+
+or, if you cannot, use a shorter output folder, by adding this line to the `.bazelrc` file in your home directory.
+This is enough to build the bindings, but not to run the tests with the longest names
+
+```bash
+startup --output_user_root=C:/bzl
+```
+
 #### Bazel server stuck
 
 Sometimes, especially on windows, bazel can get stuck compiling without a clear reason why.

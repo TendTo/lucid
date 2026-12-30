@@ -1,5 +1,8 @@
+load("@bazel_skylib//rules:expand_template.bzl", "expand_template")
+load("@rules_pkg//pkg:install.bzl", "pkg_install")
+load("@rules_pkg//pkg:mappings.bzl", "pkg_files")
 load("//tools:cpplint.bzl", "cpplint")
-load("//tools:rules_cc.bzl", "lucid_cc_library", "lucid_srcs")
+load("//tools:rules_cc.bzl", "lucid_cc_library", "lucid_cc_shared_library", "lucid_cc_static_library", "lucid_pkg_headers", "lucid_srcs")
 load("//tools:rules_py_cc.bzl", "lucid_cc_py_binary")
 load("//tools:variables.bzl", "LUCID_DESCRIPTION", "LUCID_NAME", "LUCID_VERSION")
 
@@ -13,26 +16,30 @@ lucid_srcs(
     ],
 )
 
-genrule(
+expand_template(
     name = "generate_version_header",
-    outs = ["version.h"],
-    cmd = "$(location //tools:generate_version_header) %s %s '%s' > $@" % (LUCID_NAME, LUCID_VERSION, LUCID_DESCRIPTION),
-    cmd_bat = "$(location //tools:generate_version_header.bat) %s %s \"%s\" $@" % (LUCID_NAME, LUCID_VERSION, LUCID_DESCRIPTION),
-    stamp = True,
-    tools = [
-        "//tools:generate_version_header",
-        "//tools:generate_version_header.bat",
-    ],
+    out = "version.h",
+    substitutions = {
+        "@LUCID_NAME@": LUCID_NAME,
+        "@LUCID_VERSION@": LUCID_VERSION,
+        "@LUCID_VERSION_MAJOR@": LUCID_VERSION.split(".")[0],
+        "@LUCID_VERSION_MINOR@": LUCID_VERSION.split(".")[1],
+        "@LUCID_VERSION_PATCH@": LUCID_VERSION.split(".")[2],
+        "@LUCID_DESCRIPTION@": LUCID_DESCRIPTION,
+    },
+    template = ":version.h.in",
 )
 
 lucid_cc_library(
     name = "version",
+    srcs = ["version.cpp"],
     hdrs = [":generate_version_header"],
     visibility = ["//visibility:public"],
 )
 
+# Main library, exposing all the public headers
 lucid_cc_library(
-    name = "lucid_hdr",
+    name = "lucid",
     hdrs = ["lucid.h"],
     visibility = ["//visibility:public"],
     deps = [
@@ -45,18 +52,19 @@ lucid_cc_library(
 )
 
 lucid_cc_py_binary(
-    name = "lucid",
+    name = "lucid_bin",
     srcs = ["main.cpp"],
     py_deps = select({
         "//tools:matplotlib_build": [
-            "@pypi//matplotlib",
-            "@pypi//numpy",
-            "@pypi//tornado",
+            "@lucid_pypi//matplotlib",
+            "@lucid_pypi//numpy",
+            "@lucid_pypi//tornado",
         ],
         "//conditions:default": [],
     }),
+    visibility = ["//visibility:public"],
     deps = [
-        ":lucid_hdr",
+        ":lucid",
         "//lucid/util:configuration",
         "//lucid/util:error",
         "//lucid/util:logging",
@@ -64,6 +72,66 @@ lucid_cc_py_binary(
         "//tools:matplotlib_build": ["//lucid/util:matplotlib"],
         "//conditions:default": [],
     }),
+)
+
+# Not available on Windows: there, all the symbols would have to be exported explicitly, but with the solvers
+# they are more than the 65535 a DLL can hold. Use the static library instead.
+lucid_cc_shared_library(
+    name = "lucid_shared",
+    target_compatible_with = select({
+        "@platforms//os:windows": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+    deps = [":lucid"],
+)
+
+lucid_cc_static_library(
+    name = "lucid_static",
+    deps = [":lucid"],
+)
+
+lucid_pkg_headers(
+    name = "headers",
+    hdrs = [
+        "lucid.h",
+        ":generate_version_header",
+    ],
+)
+
+pkg_files(
+    name = "libs",
+    srcs = [":lucid_static"] + select({
+        "@platforms//os:windows": [],
+        "//conditions:default": [":lucid_shared"],
+    }),
+    prefix = "lib",
+    renames = select({
+        "@platforms//os:windows": {
+            ":lucid_static": "lucid.lib",
+        },
+        "@platforms//os:linux": {
+            ":lucid_shared": "liblucid.so",
+            ":lucid_static": "liblucid.a",
+        },
+        "@platforms//os:macos": {
+            ":lucid_shared": "liblucid.dylib",
+            ":lucid_static": "liblucid.a",
+        },
+    }),
+)
+
+# Install the headers and the libraries, to use them outside of Bazel.
+# Run with `bazel run //lucid:install -- --destdir=<path>`
+pkg_install(
+    name = "install",
+    srcs = [
+        ":headers",
+        ":libs",
+        "//lucid/lib:headers",
+        "//lucid/model:headers",
+        "//lucid/util:headers",
+        "//lucid/verification:headers",
+    ],
 )
 
 cpplint()

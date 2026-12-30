@@ -63,7 +63,6 @@ BUILD_DEPS = [":node_modules/" + d for d in [
     "typescript",
     "typescript-eslint",
     "vite",
-    "vite-tsconfig-paths",
 ]]
 
 vite_bin.vite(
@@ -90,10 +89,4 @@ vite_bin.vite_binary(
     data = FILE_DEPS + BUILD_DEPS,
     # Under ibazel, let vite hot-reload changed files rather than restart it
     tags = ["ibazel_notify_changes"],
-)
-
-filegroup(
-    name = "build",
-    srcs = ["dist"],
-    visibility = ["//visibility:public"],
 )

@@ -1,5 +1,5 @@
 load("//tools:cpplint.bzl", "cpplint")
-load("//tools:rules_cc.bzl", "lucid_cc_library", "lucid_hdrs_tar", "lucid_srcs")
+load("//tools:rules_cc.bzl", "lucid_cc_library", "lucid_pkg_headers", "lucid_srcs")
 
 package(default_visibility = [
     "//bindings:__subpackages__",
@@ -9,9 +9,9 @@ package(default_visibility = [
 
 lucid_srcs(name = "srcs")
 
-lucid_hdrs_tar(
-    name = "hdrs_tar",
-    subfolder = "math",
+lucid_pkg_headers(
+    name = "headers",
+    subfolder = "model",
 )
 
 cpplint()

@@ -112,15 +112,15 @@ Then, run the following command to build the software:
 
 ```bash
 # Build lucid
-bazel build //lucid
+bazel build //lucid:lucid_bin
 ```
 
-The binary will be located in the `bazel-bin/lucid` directory.
+The binary, `lucid_bin`, will be located in the `bazel-bin/lucid` directory.
 If you also want to run it immediately, taking advantage of the environment provided by Bazel, use the following command:
 
 ```bash
 # Build and run lucid
-bazel run //lucid -- [args]
+bazel run //lucid:lucid_bin -- [args]
 ```
 
 ### Build options
@@ -141,7 +141,7 @@ For example, to build Lucid with the `opt` configuration, you can run:
 
 ```bash
 # Build with the opt configuration
-bazel build --config=opt //lucid
+bazel build --config=opt //lucid:lucid_bin
 ```
 
 If you want even more fine-grained control over the build, you can also use the following flags or even add more custom compiler flags.
@@ -179,5 +179,5 @@ bazel build \
   --cxxopt=-gdwarf-4 \
   --cxxopt=-O3 \
   --cxxopt=-DNDEBUG \
-  //lucid
+  //lucid:lucid_bin
 ```

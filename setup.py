@@ -25,6 +25,8 @@ PERMISSIONS = (
 
 
 def get_bazel_target_args(command):
+    disk_cache = os.environ.get("LUCID_BAZEL_DISK_CACHE", "~/.cache/bazel-lucid-disk-cache-py")
+    disk_cache = os.path.expanduser(disk_cache)
     if command == "build":
         return [
             "bazel",
@@ -32,6 +34,7 @@ def get_bazel_target_args(command):
             "--config=py",
             f"--python_version={sysconfig.get_python_version()}",
             f"--enable_gurobi_build={'True' if 'GUROBI_HOME' in os.environ else 'False'}",
+            f"--disk_cache={disk_cache}",
         ]
     if command == "cquery":
         return [
@@ -41,6 +44,7 @@ def get_bazel_target_args(command):
             "--config=py",
             f"--python_version={sysconfig.get_python_version()}",
             f"--enable_gurobi_build={'True' if 'GUROBI_HOME' in os.environ else 'False'}",
+            f"--disk_cache={disk_cache}",
         ]
     if command == "query":
         return [
@@ -71,7 +75,11 @@ class BazelExtension(setuptools.Extension):
         folders = ("lucid", "bindings/pylucid", "tools", "third_party", "frontend")
         files = []
         for folder in folders:
-            files += [file for file in glob.glob(f"{folder}/**/*", recursive=True) if "node_modules" not in file]
+            files += [
+                file
+                for file in glob.glob(f"{folder}/**/*", recursive=True)
+                if "node_modules" not in file and "__pycache__" not in file and os.path.isfile(file)
+            ]
         files += ["BUILD.bazel", "MODULE.bazel", ".bazelversion", ".bazelrc", ".bazelignore", "frontend/.npmrc"]
         setuptools.Extension.__init__(self, ext_name, sources=files)
 
@@ -82,8 +90,9 @@ class BuildBazelExtension(build_ext.build_ext):
     def run(self):
         for ext in self.extensions:
             self.bazel_build(ext)
-        # Run the Bazel shutdown command to clean up
-        self.spawn(["bazel", "shutdown"])
+        if os.environ.get("LUCID_BAZEL_SHUTDOWN", ""):
+            # Run the Bazel shutdown command to clean up
+            self.spawn(["bazel", "shutdown"])
 
     def bazel_build(self, ext: BazelExtension):
         if shutil.which("bazel") is None:
@@ -102,6 +111,8 @@ class BuildBazelExtension(build_ext.build_ext):
         )
         # Copy the built files to the extension directory
         for path in paths:
+            if not os.path.exists(path):
+                continue  # Skip if the path does not exist
             file = re.sub(r"^.*bindings/pylucid/", "", path)
             ext_dest_dir = os.path.dirname(self.get_ext_fullpath(ext.name))
             os.makedirs(os.path.join(ext_dest_dir, os.path.dirname(file)), exist_ok=True)
