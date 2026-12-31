@@ -138,16 +138,16 @@ TEST(TestPrint, ConstantTruncatedFourierFeatureMap) {
             "weights( 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ) )");  // TODO(tend): this does not seem right
 }
 
-TEST(TestPrint, GaussianKernelIsotropic) {
+TEST(TestPrint, GaussianKernelSingleSigmaL) {
   const GaussianKernel kernel{5.2, 2.01};
-  EXPECT_EQ(fmt::format("{}", kernel), "GaussianKernel( sigma_l( 5.2 ) sigma_f( 2.01 ) isotropic( true ) )");
+  EXPECT_EQ(fmt::format("{}", kernel), "GaussianKernel( sigma_l( 5.2 ) sigma_f( 2.01 ) )");
 }
-TEST(TestPrint, GaussianKernelAnisotropic) {
+TEST(TestPrint, GaussianKernel) {
   Vector sigma_l{4};
   sigma_l << 3.2, 5.1, 3.4, 1.24;
   const GaussianKernel kernel{sigma_l, 2.01};
   EXPECT_EQ(fmt::format("{}", kernel),
-            "GaussianKernel( sigma_l(  3.2  5.1  3.4 1.24 ) sigma_f( 2.01 ) isotropic( false ) )");
+            "GaussianKernel( sigma_l(  3.2  5.1  3.4 1.24 ) sigma_f( 2.01 ) )");
 }
 
 TEST(TestPrint, Valle) {
@@ -181,18 +181,18 @@ TEST(TestPrint, InverseGramMatrix) {
             "\n)^-1");
 }
 
-TEST(TestPrint, KernelRidgeRegressorIsotropic) {
+TEST(TestPrint, KernelRidgeRegressorSingleSigmaL) {
   KernelRidgeRegressor regressor{std::make_unique<GaussianKernel>(3.2, 5.1), 1e-6};
   EXPECT_EQ(fmt::format("{}", regressor),
-            "KernelRidgeRegressor( kernel( GaussianKernel( sigma_l( 3.2 ) sigma_f( 5.1 ) isotropic( true ) ) ) "
+            "KernelRidgeRegressor( kernel( GaussianKernel( sigma_l( 3.2 ) sigma_f( 5.1 ) ) ) "
             "regularization_constant( 1e-06 ) )");
 }
 
-TEST(TestPrint, KernelRidgeRegressorAnisotropic) {
+TEST(TestPrint, KernelRidgeRegressor) {
   KernelRidgeRegressor regressor{std::make_unique<GaussianKernel>(Vector::Constant(3, 1.1), 5.1), 1e-6};
   EXPECT_EQ(
       fmt::format("{}", regressor),
-      "KernelRidgeRegressor( kernel( GaussianKernel( sigma_l( 1.1 1.1 1.1 ) sigma_f( 5.1 ) isotropic( false ) ) ) "
+      "KernelRidgeRegressor( kernel( GaussianKernel( sigma_l( 1.1 1.1 1.1 ) sigma_f( 5.1 ) ) ) "
       "regularization_constant( 1e-06 ) )");
 }
 

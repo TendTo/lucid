@@ -119,6 +119,38 @@ class TestRegression:
             x = np.array([[8.0, 9.0, 10.0]])
             assert np.allclose(r.predict(x), kr.predict(x))
 
+        @pytest.mark.parametrize("sigma_l", [2.0, [2.0]])
+        def test_expand_single_sigma_l(self, sigma_l):
+            rng = np.random.default_rng(42)
+            for dim in (3, 1, 5):
+                o = KernelRidgeRegressor(kernel=GaussianKernel(sigma_l=sigma_l), regularization_constant=1e-3)
+                assert o.kernel.sigma_l.shape == (1,)
+                x, y, x_test = rng.uniform(size=(10, dim)), rng.uniform(size=(10, 2)), rng.uniform(size=(4, dim))
+                o.fit(x, y)
+                assert np.array_equal(o.kernel.sigma_l, np.full(dim, 2.0))
+                assert np.array_equal(o.get(Parameter.SIGMA_L), np.full(dim, 2.0))
+                assert np.array_equal(o.clone().get(Parameter.SIGMA_L), np.full(dim, 2.0))
+
+                # Same result as explicitly providing the whole vector
+                full = KernelRidgeRegressor(kernel=GaussianKernel(sigma_l=np.full(dim, 2.0)), regularization_constant=1e-3)
+                full.fit(x, y)
+                assert np.allclose(o(x_test), full(x_test))
+
+        def test_refit_different_dimension(self):
+            o = KernelRidgeRegressor(kernel=GaussianKernel(sigma_l=2.0))
+            o.fit(np.random.uniform(size=(10, 3)), np.random.uniform(size=(10, 1)))
+            # The input dimension is fixed by the first fit
+            with pytest.raises(exception.LucidInvalidArgumentException):
+                o.fit(np.random.uniform(size=(10, 2)), np.random.uniform(size=(10, 1)))
+
+        def test_set_single_sigma_l(self):
+            x, y = np.random.uniform(size=(10, 3)), np.random.uniform(size=(10, 2))
+            for sigma_l in (1.0, np.ones(3)):
+                o = KernelRidgeRegressor(kernel=GaussianKernel(sigma_l=sigma_l))
+                o.fit(x, y)
+                o.set(Parameter.SIGMA_L, np.array([0.5]))
+                assert np.array_equal(o.get(Parameter.SIGMA_L), np.full(3, 0.5))
+
         def test_call_before_fit(self):
             o = KernelRidgeRegressor(kernel=GaussianKernel(sigma_f=2, sigma_l=[3, 4, 5]))
             with pytest.raises(exception.LucidInvalidArgumentException):

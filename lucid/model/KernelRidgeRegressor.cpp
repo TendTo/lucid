@@ -143,6 +143,7 @@ Estimator& KernelRidgeRegressor::consolidate_impl(ConstMatrixRef training_inputs
 
   LUCID_CHECK_ARGUMENT_EQ(training_inputs.rows(), training_outputs.rows());
   training_inputs_ = training_inputs;
+  set_input_dimension(training_inputs_.cols());
   std::vector<Matrix> kernel_gradient;
   // Compute gram matrix K (nxn) with elements K_{ij} = k(x_i, x_j)
   GramMatrix gram_matrix{*kernel_, training_inputs_, requests && Request::GRADIENT ? &kernel_gradient : nullptr};
@@ -169,6 +170,8 @@ double KernelRidgeRegressor::score(ConstMatrixRef evaluation_inputs, ConstMatrix
   LUCID_TRACE_FMT("({}, {})", LUCID_FORMAT_MATRIX(evaluation_inputs), LUCID_FORMAT_MATRIX(evaluation_outputs));
   return scorer::r2_score(*this, evaluation_inputs, evaluation_outputs);
 }
+
+void KernelRidgeRegressor::set_input_dimension(const Dimension dimension) { kernel_->set_input_dimension(dimension); }
 
 std::unique_ptr<Estimator> KernelRidgeRegressor::clone() const {
   LUCID_TRACE("Cloning");

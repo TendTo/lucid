@@ -31,7 +31,7 @@ class TestLbfgsTuner : public ::testing::Test {
   const Matrix training_inputs_{Matrix::Random(num_samples_, dim_)};
   KernelRidgeRegressor is_regressor_{
       std::make_unique<GaussianKernel>(), regularization_constant_,
-      std::make_shared<LbfgsTuner>(Eigen::VectorXd::Constant(2, 1e-5), Eigen::VectorXd::Constant(2, 1e5),
+      std::make_shared<LbfgsTuner>(Eigen::VectorXd::Constant(dim_ + 1, 1e-5), Eigen::VectorXd::Constant(dim_ + 1, 1e5),
                                    LbfgsParameters{.max_iterations = 10})};
 };
 
@@ -65,13 +65,17 @@ TEST_F(TestLbfgsTuner, LogMarginalLikelihoodGradientIsotropicFixed) {
   KernelRidgeRegressor regressor{std::make_unique<GaussianKernel>(sigma_l), lambda, std::make_shared<LbfgsTuner>()};
   regressor.set(Parameter::GRADIENT_OPTIMIZABLE, Vector::Constant(2, 1));
   regressor.fit(inputs, outputs);
-  EXPECT_EQ(regressor.gradient().size(), 2);
-  EXPECT_DOUBLE_EQ(regressor.gradient()(0), 7.0157740950094194e-08);
-  EXPECT_DOUBLE_EQ(regressor.objective_value(), -19.262020826587829);
-  EXPECT_DOUBLE_EQ(regressor.get<Parameter::SIGMA_F>(), 3.547478519433473);
-  EXPECT_DOUBLE_EQ(regressor.get<Parameter::SIGMA_L>().value(), 6.3383686408877207);
-  EXPECT_DOUBLE_EQ(regressor.get<Parameter::GRADIENT_OPTIMIZABLE>()(0), 1.2662370749057432);
-  EXPECT_DOUBLE_EQ(regressor.get<Parameter::GRADIENT_OPTIMIZABLE>()(1), 1.84662142317586);
+  ASSERT_EQ(regressor.gradient().size(), inputs.cols() + 1);
+  // The tolerance is due to the stopping criterion of the optimiser
+  EXPECT_LT(regressor.gradient().cwiseAbs().maxCoeff(), 1e-4);
+  EXPECT_NEAR(regressor.objective_value(), -19.262020826587829, 1e-5);
+  EXPECT_NEAR(regressor.get<Parameter::SIGMA_F>(), 3.547478519433473, 1e-5);
+  ASSERT_EQ(regressor.get<Parameter::SIGMA_L>().size(), inputs.cols());
+  EXPECT_NEAR(regressor.get<Parameter::SIGMA_L>()(0), 6.3383686408877207, 1e-5);
+  EXPECT_NEAR(regressor.get<Parameter::SIGMA_L>()(1), 6.3383686408877207, 1e-5);
+  EXPECT_NEAR(regressor.get<Parameter::GRADIENT_OPTIMIZABLE>()(0), 1.2662370749057432, 1e-5);
+  EXPECT_NEAR(regressor.get<Parameter::GRADIENT_OPTIMIZABLE>()(1), 1.84662142317586, 1e-5);
+  EXPECT_NEAR(regressor.get<Parameter::GRADIENT_OPTIMIZABLE>()(2), 1.84662142317586, 1e-5);
 }
 
 TEST_F(TestLbfgsTuner, Tune) {
@@ -79,9 +83,13 @@ TEST_F(TestLbfgsTuner, Tune) {
 
   is_regressor_.fit(training_inputs_, training_outputs_);
 
-  EXPECT_FALSE(is_regressor_.get<Parameter::SIGMA_L>().isApprox(original_sigma_l));
-  EXPECT_TRUE(is_regressor_.get<Parameter::SIGMA_L>().isApprox(
-      is_regressor_.get<Parameter::GRADIENT_OPTIMIZABLE>().tail(original_sigma_l.size()).array().exp().matrix()));
+  // The single length scale is expanded to the input dimension, and each value is optimised
+  ASSERT_EQ(original_sigma_l.size(), 1);
+  const Vector log_parameters{is_regressor_.get<Parameter::GRADIENT_OPTIMIZABLE>()};
+  ASSERT_EQ(log_parameters.size(), dim_ + 1);
+  const Vector new_sigma_l{is_regressor_.get<Parameter::SIGMA_L>()};
+  EXPECT_FALSE(new_sigma_l.isApprox(Vector::Constant(dim_, original_sigma_l(0))));
+  EXPECT_TRUE(new_sigma_l.isApprox(Vector{log_parameters.tail(dim_).array().exp()}));
   EXPECT_DOUBLE_EQ(is_regressor_.get<Parameter::SIGMA_F>(),
                    std::exp(is_regressor_.get<Parameter::GRADIENT_OPTIMIZABLE>()(0)));
   EXPECT_TRUE((is_regressor_.get<Parameter::SIGMA_L>().array() > 0).all());
@@ -93,9 +101,13 @@ TEST_F(TestLbfgsTuner, TuneOnline) {
   is_regressor_.fit_online(
       training_inputs_, [this](const Estimator &, ConstMatrixRef) -> ConstMatrixRefCopy { return training_outputs_; });
 
-  EXPECT_FALSE(is_regressor_.get<Parameter::SIGMA_L>().isApprox(original_sigma_l));
-  EXPECT_TRUE(is_regressor_.get<Parameter::SIGMA_L>().isApprox(
-      is_regressor_.get<Parameter::GRADIENT_OPTIMIZABLE>().tail(original_sigma_l.size()).array().exp().matrix()));
+  // The single length scale is expanded to the input dimension, and each value is optimised
+  ASSERT_EQ(original_sigma_l.size(), 1);
+  const Vector log_parameters{is_regressor_.get<Parameter::GRADIENT_OPTIMIZABLE>()};
+  ASSERT_EQ(log_parameters.size(), dim_ + 1);
+  const Vector new_sigma_l{is_regressor_.get<Parameter::SIGMA_L>()};
+  EXPECT_FALSE(new_sigma_l.isApprox(Vector::Constant(dim_, original_sigma_l(0))));
+  EXPECT_TRUE(new_sigma_l.isApprox(Vector{log_parameters.tail(dim_).array().exp()}));
   EXPECT_DOUBLE_EQ(is_regressor_.get<Parameter::SIGMA_F>(),
                    std::exp(is_regressor_.get<Parameter::GRADIENT_OPTIMIZABLE>()(0)));
   EXPECT_TRUE((is_regressor_.get<Parameter::SIGMA_L>().array() > 0).all());
@@ -134,7 +146,8 @@ TEST_F(TestLbfgsTuner, CustomMaxIterations) {
 
   limited_regressor.fit(training_inputs_, training_outputs_);
 
-  EXPECT_FALSE(limited_regressor.get<Parameter::SIGMA_L>().isApprox(original_sigma_l));
+  EXPECT_FALSE(
+      limited_regressor.get<Parameter::SIGMA_L>().isApprox(Vector::Constant(dim_, original_sigma_l.value())));
 }
 
 TEST_F(TestLbfgsTuner, HighDimensionalData) {

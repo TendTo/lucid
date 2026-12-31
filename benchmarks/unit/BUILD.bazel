@@ -9,5 +9,10 @@ lucid_cc_googlebenchmark(
 
 lucid_cc_googlebenchmark(
     name = "bench_eigen_operations",
+    # libstdc++ uses TBB as the backend for the parallel execution policies.
+    linkopts = select({
+        "//tools:gcc_build": ["-ltbb"],
+        "//conditions:default": [],
+    }),
     deps = ["//lucid/lib:eigen"],
 )

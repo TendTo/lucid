@@ -181,6 +181,14 @@ class Estimator : public Parametrizable {
   std::shared_ptr<const Tuner>& m_tuner() { return tuner_; }
 
   /**
+   * Inform the estimator of the dimension of the input space it will be fitted on.
+   * Estimators with parameters that depend on such dimension can use it to update their size.
+   * Called before the tuning process starts. By default, it does nothing.
+   * @param dimension dimension of the input space
+   */
+  virtual void set_input_dimension([[maybe_unused]] Dimension dimension) {}
+
+  /**
    * Clone the estimator by creating a new instance with the same parameters.
    * @return new instance of the estimator
    */

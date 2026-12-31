@@ -27,6 +27,8 @@ void Tuner::tune_online(Estimator& estimator, ConstMatrixRef training_inputs,
   LUCID_TRACE_FMT("({}, {}, training_outputs)", estimator, LUCID_FORMAT_MATRIX(training_inputs));
   TimerGuard tg{Stats::Scoped::top() ? &Stats::Scoped::top()->value().tuning_timer : nullptr};
   if (Stats::Scoped::top()) Stats::Scoped::top()->value().num_tuning++;
+  // Make sure the size of the parameters to tune matches the input dimension
+  estimator.set_input_dimension(training_inputs.cols());
   tune_impl(estimator, training_inputs, training_outputs);
 }
 

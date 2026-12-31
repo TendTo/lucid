@@ -541,7 +541,6 @@ void init_model(py::module_& m) {
            GaussianKernel_GaussianKernel)
       .def(py::init<double, double>(), py::arg("sigma_l") = 1.0, py::arg("sigma_f") = 1.0,
            GaussianKernel_GaussianKernel)
-      .def_property_readonly("is_isotropic", &GaussianKernel::is_isotropic, GaussianKernel_is_isotropic)
       .def_property_readonly("sigma_f", &GaussianKernel::sigma_f, GaussianKernel_sigma_f)
       .def_property_readonly("sigma_l", &GaussianKernel::sigma_l, GaussianKernel_sigma_l);
   py::class_<ValleePoussinKernel, Kernel>(m, "ValleePoussinKernel", ValleePoussinKernel_)

@@ -121,12 +121,15 @@ void LbfgsTuner::tune_impl(Estimator& estimator, ConstMatrixRef training_inputs,
   LUCID_CHECK_ARGUMENT_EXPECTED(x_out.size() == lb_.size() || lb_.size() == 0, "x_out.size() != lb.size()",
                                 x_out.size(), lb_.size());
 
-  // Create solver and function object
+  // Create solver and function object.
+  // The solvers only store a reference to the parameters, so the latter must outlive them.
   if (is_bounded()) {
-    LBFGSpp::LBFGSBSolver<double> solver(to_lbfgsb(parameters_));
+    const LBFGSpp::LBFGSBParam<double> parameters{to_lbfgsb(parameters_)};
+    LBFGSpp::LBFGSBSolver<double> solver(parameters);
     niter = solver.minimize(f, x_out, obj, lb_, ub_);
   } else {
-    LBFGSpp::LBFGSSolver<double> solver(to_lbfgs(parameters_));
+    const LBFGSpp::LBFGSParam<double> parameters{to_lbfgs(parameters_)};
+    LBFGSpp::LBFGSSolver<double> solver(parameters);
     niter = solver.minimize(f, x_out, obj);
   }
 

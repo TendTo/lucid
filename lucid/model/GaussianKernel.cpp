@@ -21,17 +21,14 @@ GaussianKernel::GaussianKernel(Vector sigma_l, const double sigma_f)
     : Kernel{Parameter::SIGMA_F | Parameter::SIGMA_L | Parameter::GRADIENT_OPTIMIZABLE},
       sigma_l_{std::move(sigma_l)},
       log_parameters_{sigma_l_.size() + 1},
-      sigma_f_{sigma_f},
-      is_isotropic_{false} {
+      sigma_f_{sigma_f} {
   LUCID_TRACE_FMT("({}, {})", sigma_l_, sigma_f);
   LUCID_CHECK_ARGUMENT_CMP(sigma_l_.size(), >, 0);
   LUCID_CHECK_ARGUMENT_CMP(sigma_l_.minCoeff(), >, 0);
   log_parameters_ << std::log(sigma_f_), sigma_l_.array().log().matrix();
 }
 GaussianKernel::GaussianKernel(const double sigma_l, const double sigma_f)
-    : GaussianKernel{Vector::Constant(1, sigma_l), sigma_f} {
-  is_isotropic_ = true;
-}
+    : GaussianKernel{Vector::Constant(1, sigma_l), sigma_f} {}
 
 Matrix GaussianKernel::apply_impl(ConstMatrixRef x1, ConstMatrixRef x2, std::vector<Matrix>* const gradient) const {
   LUCID_TRACE_FMT("({}, {}, gradient)", LUCID_FORMAT_MATRIX(x1), LUCID_FORMAT_MATRIX(x2));
@@ -41,8 +38,8 @@ Matrix GaussianKernel::apply_impl(ConstMatrixRef x1, ConstMatrixRef x2, std::vec
   LUCID_CHECK_ARGUMENT_CMP(x2.cols(), >, 0);
   LUCID_CHECK_ARGUMENT_EQ(x1.cols(), x2.cols());
 
-  // In the isotropic case, the single length scale is broadcast to the input dimension without changing sigma_l_
-  const Vector sigma_l{is_isotropic_ ? Vector::Constant(x1.cols(), sigma_l_(0)) : sigma_l_};
+  // If the input dimension was not set yet, the single length scale is broadcast to it without changing sigma_l_
+  const Vector sigma_l{sigma_l_.size() == 1 ? Vector::Constant(x1.cols(), sigma_l_(0)) : sigma_l_};
   LUCID_CHECK_ARGUMENT_EQ(x1.cols(), sigma_l.size());
 
   const bool is_same_input = &x1 == &x2;
@@ -57,22 +54,17 @@ Matrix GaussianKernel::apply_impl(ConstMatrixRef x1, ConstMatrixRef x2, std::vec
 
   if (gradient) {  // If we have been provided a gradient vector, let's compute the gradients
     gradient->clear();
-    gradient->reserve(log_parameters_.size());  // sigma_f + sigma_l (one for isotropic, one per dim otherwise)
+    gradient->reserve(sigma_l.size() + 1);  // sigma_f + sigma_l (one per dimension)
 
     // Gradient with respect to log sigma_f: ∂k/∂(log σf) = 2 * σf^2 * exp(-0.5 * ||(x1 / σl) - (x2 / σl)||^2) = 2 * k
     gradient->emplace_back(2.0 * k.array());
 
-    // If sigma_l is isotropic (i.e., equal for all dimensions), just compute a single gradient w.r.t. log sigma_l
-    if (is_isotropic_) {
-      gradient->emplace_back(k.cwiseProduct(dist));
-    } else {
-      // otherwise, compute a separate gradient matrix for each dimension
-      const Vector sigma_l_sq{sigma_l.array().pow(2)};
-      for (Index i = 0; i < sigma_l.size(); ++i) {
-        auto c = x1.col(i);
-        Matrix temp = (c.replicate(1, c.rows()).rowwise() - c.transpose()).array().pow(2).matrix();
-        gradient->emplace_back((temp.array() / sigma_l_sq(i)).matrix().cwiseProduct(k));
-      }
+    // Compute a separate gradient matrix w.r.t. log sigma_l for each dimension
+    const Vector sigma_l_sq{sigma_l.array().pow(2)};
+    for (Index i = 0; i < sigma_l.size(); ++i) {
+      auto c = x1.col(i);
+      Matrix temp = (c.replicate(1, c.rows()).rowwise() - c.transpose()).array().pow(2).matrix();
+      gradient->emplace_back((temp.array() / sigma_l_sq(i)).matrix().cwiseProduct(k));
     }
     LUCID_TRACE_FMT("gradient = {}", *gradient);
   }
@@ -82,8 +74,13 @@ Matrix GaussianKernel::apply_impl(ConstMatrixRef x1, ConstMatrixRef x2, std::vec
 
 std::unique_ptr<Kernel> GaussianKernel::clone() const {
   LUCID_TRACE("Cloning");
-  return is_isotropic_ ? std::make_unique<GaussianKernel>(sigma_l_.head<1>().value(), sigma_f_)
-                       : std::make_unique<GaussianKernel>(sigma_l_, sigma_f_);
+  return std::make_unique<GaussianKernel>(*this);
+}
+
+void GaussianKernel::set_input_dimension(const Dimension dimension) {
+  LUCID_CHECK_ARGUMENT_CMP(dimension, >, 0);
+  if (sigma_l_.size() != 1 || dimension == 1) return;
+  set(Parameter::SIGMA_L, Vector{Vector::Constant(dimension, sigma_l_(0))});
 }
 
 void GaussianKernel::set(const Parameter parameter, const double value) {
@@ -98,16 +95,19 @@ void GaussianKernel::set(const Parameter parameter, const double value) {
 }
 void GaussianKernel::set(const Parameter parameter, const Vector& value) {
   switch (parameter) {
-    case Parameter::SIGMA_L:
-      LUCID_CHECK_ARGUMENT(is_isotropic_ || value.size() == sigma_l_.size(), "value.size", sigma_l_.size());
-      LUCID_CHECK_ARGUMENT(!is_isotropic_ || (value.array() == value(0)).all(), "value components", value(0));
-      sigma_l_ = is_isotropic_ ? value.head<1>() : value;
-      log_parameters_.tail(sigma_l_.size()) = sigma_l_.array().log().matrix();
+    case Parameter::SIGMA_L: {
+      LUCID_CHECK_ARGUMENT_CMP(value.size(), >, 0);
+      // A single value is always accepted, and it is used for all the dimensions
+      LUCID_CHECK_ARGUMENT(sigma_l_.size() == 1 || value.size() == 1 || value.size() == sigma_l_.size(), "value.size",
+                           sigma_l_.size());
+      Vector new_sigma_l{value.size() == 1 ? Vector::Constant(sigma_l_.size(), value(0)) : value};
+      sigma_l_ = std::move(new_sigma_l);
+      log_parameters_.resize(sigma_l_.size() + 1);
+      log_parameters_ << std::log(sigma_f_), sigma_l_.array().log().matrix();
       break;
+    }
     case Parameter::GRADIENT_OPTIMIZABLE:
       LUCID_CHECK_ARGUMENT_EQ(value.size(), log_parameters_.size());
-      LUCID_CHECK_ARGUMENT(!is_isotropic_ || (value.tail(log_parameters_.size() - 1).array() == value(1)).all(),
-                           "value[1:] components", value(1));
       log_parameters_ = value;
       sigma_l_ = log_parameters_.tail(log_parameters_.size() - 1).array().exp().matrix();
       sigma_f_ = std::exp(log_parameters_(0));
@@ -138,8 +138,7 @@ const Vector& GaussianKernel::get_v(const Parameter parameter) const {
 }
 
 std::string GaussianKernel::to_string() const {
-  return fmt::format("GaussianKernel( sigma_l( {} ) sigma_f( {} ) isotropic( {} ) )",
-                     is_isotropic_ ? Vector{sigma_l_.head<1>()} : sigma_l_, sigma_f_, is_isotropic_);
+  return fmt::format("GaussianKernel( sigma_l( {} ) sigma_f( {} ) )", sigma_l_, sigma_f_);
 }
 
 std::ostream& operator<<(std::ostream& os, const GaussianKernel& kernel) { return os << kernel.to_string(); }

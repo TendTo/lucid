@@ -80,6 +80,19 @@ TEST_F(TestMedianHeuristicTuner, TuneUniformData) {
   EXPECT_DOUBLE_EQ(tuned_sigma_l(1), tuned_sigma_l(2));
 }
 
+TEST_F(TestMedianHeuristicTuner, TuneSingleSigmaL) {
+  KernelRidgeRegressor full_regressor{std::make_unique<GaussianKernel>(Vector::Constant(dim_, sigma_l_), sigma_f_),
+                                      regularization_constant_, std::make_shared<MedianHeuristicTuner>()};
+
+  // The single length scale is expanded, so each dimension gets its own median. Fitting multiple times is supported
+  for (int i = 0; i < 2; ++i) {
+    const Matrix training_inputs{Matrix::Random(num_samples_, dim_)};
+    regressor_.fit(training_inputs, training_outputs_);
+    full_regressor.fit(training_inputs, training_outputs_);
+    EXPECT_EQ(regressor_.get<Parameter::SIGMA_L>(), full_regressor.get<Parameter::SIGMA_L>());
+  }
+}
+
 TEST_F(TestMedianHeuristicTuner, DifferentScales) {
   constexpr int dim = 2;
 

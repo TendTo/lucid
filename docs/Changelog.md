@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `//lucid` is now the library (previously `//lucid:lucid_hdr`), while the executable is `//lucid:lucid_bin`
+- When an estimator is fitted, a single `sigma_l` value in the `GaussianKernel` is expanded to a vector with one element per input dimension. From then on, each element is tuned independently
+- A `GaussianKernel` created with a vector containing a single `sigma_l` value can be applied to inputs of any dimension until it is fitted
 - When installing pylucid from source, the Bazel build is cached in `~/.cache/bazel-lucid-disk-cache-py`. Use the `LUCID_BAZEL_DISK_CACHE` environment variable to change the location
 - When installing pylucid from source, the Bazel server is left running, unless the `LUCID_BAZEL_SHUTDOWN` environment variable is set
 - Update dependencies version
@@ -25,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Support for Python 3.9
 - `LUCID_VERSION_REPOSTAT` macro
+- `GaussianKernel::is_isotropic` (`is_isotropic` in pylucid), since `sigma_l` always has one value per input dimension after fitting
 
 ## [0.0.3]
 

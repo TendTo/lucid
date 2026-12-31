@@ -7,7 +7,12 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <cmath>
+#include <memory>
+#include <vector>
+
 #include "lucid/model/GaussianKernel.h"
+#include "lucid/util/exception.h"
 
 using lucid::ConstMatrixRef;
 using lucid::GaussianKernel;
@@ -225,11 +230,13 @@ TEST_F(TestGaussianKernel, GradientVectorIsotropic) {
   const GaussianKernel kernel{is_sigma_l_, sigma_f_};
   std::vector<Matrix> gradient;
   EXPECT_TRUE(kernel(x, gradient).isApprox(gaussian(x, x, is_sigma_l_, sigma_f_)));
-  EXPECT_EQ(gradient.size(), 2);
+  ASSERT_EQ(gradient.size(), x.cols() + 1);
   EXPECT_EQ(gradient[0].size(), 1);
   EXPECT_EQ(gradient[0].value(), 35.28);
-  EXPECT_EQ(gradient[1].size(), 1);
-  EXPECT_EQ(gradient[1].value(), 0);
+  for (std::size_t i = 1; i < gradient.size(); ++i) {
+    EXPECT_EQ(gradient[i].size(), 1);
+    EXPECT_EQ(gradient[i].value(), 0);
+  }
 }
 
 TEST_F(TestGaussianKernel, GradientVectorAnisotropic) {
@@ -255,11 +262,12 @@ TEST_F(TestGaussianKernel, GradientIsotropicFixed) {
       0.692645, 0.0029489, 0, 0.274606,          //
       0.0029489, 9.92725e-09, 0.274606, 0;
 
-  ASSERT_EQ(gradient.size(), 2);
+  ASSERT_EQ(gradient.size(), x.cols() + 1);
   ASSERT_EQ(gradient.front().rows(), x.rows());
   ASSERT_EQ(gradient.front().cols(), x.rows());
 
-  EXPECT_TRUE(gradient[1].isApprox(expected, 1e-6));
+  // The gradient w.r.t. a length scale shared by all dimensions is the sum of the gradients of each dimension
+  EXPECT_TRUE((gradient[1] + gradient[2] + gradient[3] + gradient[4]).isApprox(expected, 1e-6));
 }
 
 TEST_F(TestGaussianKernel, GradientAnisotropicFixed) {
@@ -286,4 +294,83 @@ TEST_F(TestGaussianKernel, GradientAnisotropicFixed) {
 
   EXPECT_TRUE(gradient[1].isApprox(expected_0, 1e-6));
   EXPECT_TRUE(gradient[2].isApprox(expected_1, 1e-6));
+}
+
+TEST_F(TestGaussianKernel, SingleElementVector) {
+  const Matrix x1{Matrix::Random(4, 3)}, x2{Matrix::Random(2, 3)};
+  const GaussianKernel kernel{Vector::Constant(1, is_sigma_l_), sigma_f_};
+  EXPECT_TRUE(kernel(x1, x2).isApprox(gaussian(x1, x2, is_sigma_l_, sigma_f_)));
+}
+
+TEST_F(TestGaussianKernel, SetInputDimensionSingleValue) {
+  for (const Index dim : {1, 3, 5}) {
+    GaussianKernel kernel{is_sigma_l_, sigma_f_};
+    kernel.set_input_dimension(dim);
+    EXPECT_EQ(kernel.sigma_l(), Vector::Constant(dim, is_sigma_l_));
+    // There is a length scale to optimise for each dimension
+    const Vector& log_parameters = kernel.get<Parameter::GRADIENT_OPTIMIZABLE>();
+    ASSERT_EQ(log_parameters.size(), dim + 1);
+    EXPECT_DOUBLE_EQ(log_parameters(0), std::log(sigma_f_));
+    EXPECT_EQ(log_parameters.tail(dim), Vector::Constant(dim, std::log(is_sigma_l_)));
+  }
+}
+
+TEST_F(TestGaussianKernel, SetInputDimensionFullVector) {
+  kernel_.set_input_dimension(2);
+  EXPECT_EQ(kernel_.sigma_l(), an_sigma_l_);
+  EXPECT_EQ(kernel_.get<Parameter::GRADIENT_OPTIMIZABLE>().size(), an_sigma_l_.size() + 1);
+}
+
+TEST_F(TestGaussianKernel, SetInputDimensionSameResult) {
+  const Matrix x{Matrix::Random(4, 3)};
+  const GaussianKernel original{is_sigma_l_, sigma_f_};
+  GaussianKernel expanded{is_sigma_l_, sigma_f_};
+  expanded.set_input_dimension(3);
+
+  std::vector<Matrix> original_gradient, expanded_gradient;
+  EXPECT_EQ(expanded(x, expanded_gradient), original(x, original_gradient));
+  EXPECT_EQ(expanded_gradient, original_gradient);
+  // Once expanded, the kernel can only be applied to inputs with the same dimension
+  const Matrix y{Matrix::Random(4, 5)};
+  EXPECT_NO_THROW(static_cast<void>(original(y)));
+  EXPECT_THROW(static_cast<void>(expanded(y)), lucid::exception::LucidInvalidArgumentException);
+}
+
+TEST_F(TestGaussianKernel, ParametersSetExpanded) {
+  GaussianKernel kernel{is_sigma_l_, sigma_f_};
+  kernel.set_input_dimension(3);
+
+  kernel.set(Parameter::SIGMA_L, Vector{Vector::Constant(1, 0.5)});
+  EXPECT_EQ(kernel.sigma_l(), Vector::Constant(3, 0.5));
+  EXPECT_EQ(kernel.get<Parameter::GRADIENT_OPTIMIZABLE>().tail(3), Vector::Constant(3, std::log(0.5)));
+
+  // Each length scale can be changed independently
+  const Vector log_parameters{Vector::LinSpaced(4, -1.0, 2.0)};
+  kernel.set(Parameter::GRADIENT_OPTIMIZABLE, log_parameters);
+  EXPECT_DOUBLE_EQ(kernel.sigma_f(), std::exp(-1.0));
+  EXPECT_TRUE(kernel.sigma_l().isApprox(Vector{log_parameters.tail(3).array().exp()}));
+
+  const std::unique_ptr<lucid::Kernel> clone{kernel.clone()};
+  EXPECT_EQ(clone->get<Parameter::SIGMA_L>(), kernel.sigma_l());
+  EXPECT_EQ(clone->get<Parameter::GRADIENT_OPTIMIZABLE>(), log_parameters);
+}
+
+TEST_F(TestGaussianKernel, ParametersSetSingleValue) {
+  kernel_.set(Parameter::SIGMA_L, Vector{Vector::Constant(1, 0.5)});
+  EXPECT_EQ(kernel_.sigma_l(), Vector::Constant(4, 0.5));
+  EXPECT_EQ(kernel_.get<Parameter::GRADIENT_OPTIMIZABLE>().size(), 5);
+}
+
+TEST_F(TestGaussianKernel, ParametersSetFullVectorBeforeExpansion) {
+  GaussianKernel kernel{is_sigma_l_, sigma_f_};
+  kernel.set(Parameter::SIGMA_L, an_sigma_l_);
+  EXPECT_EQ(kernel.sigma_l(), an_sigma_l_);
+  EXPECT_EQ(kernel.get<Parameter::GRADIENT_OPTIMIZABLE>(), kernel_.get<Parameter::GRADIENT_OPTIMIZABLE>());
+}
+
+TEST_F(TestGaussianKernel, ParametersSetInvalidSize) {
+  EXPECT_THROW(kernel_.set(Parameter::SIGMA_L, Vector{Vector::Constant(2, 0.5)}),
+               lucid::exception::LucidInvalidArgumentException);
+  EXPECT_THROW(kernel_.set(Parameter::GRADIENT_OPTIMIZABLE, Vector{Vector::Constant(2, 0.5)}),
+               lucid::exception::LucidInvalidArgumentException);
 }

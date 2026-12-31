@@ -32,7 +32,7 @@ const RectSet X_bounds_empty{{0}, {1}};  ///< Default empty limits for the input
 
 /**
  * Get the @sigmal of the estimator with one value per dimension of `X_bounds`.
- * Isotropic kernels store a single @sigmal value, which is broadcast to all dimensions.
+ * If the estimator stores a single @sigmal value, it is broadcast to all dimensions.
  * @param estimator estimator to get the @sigmal from
  * @param X_bounds limits of the input space
  * @return @sigmal with one value per dimension

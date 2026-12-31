@@ -22,6 +22,9 @@ _IGNORE_EXTENSIONS = [
     ".pb.cc",
 ]
 
+# Do not lint local scratch files, which are also ignored by git.
+_IGNORE_PATTERNS = ["**/temp.*"]
+
 # The cpplint.py command-line argument so it doesn't skip our files!
 _EXTENSIONS_ARGS = ["--extensions=" + ",".join(
     [ext[1:] for ext in _SOURCE_EXTENSIONS],
@@ -53,7 +56,7 @@ def cpplint(name = "cpplint", exclude_srcs = [], data = [], extra_args = []):
             exclude = [
                 "**/*" + ext
                 for ext in _IGNORE_EXTENSIONS
-            ] + exclude_srcs,
+            ] + _IGNORE_PATTERNS + exclude_srcs,
             exclude_directories = 1,
             allow_empty = True,
         ),

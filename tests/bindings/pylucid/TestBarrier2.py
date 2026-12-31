@@ -9,7 +9,8 @@ from pylucid.pipeline import OptimiserResult, pipeline
 def optimiser_cb(res: OptimiserResult):
     """Callback function to handle the results of the optimiser."""
     assert res["success"], "Optimisation failed"
-    assert res["obj_val"] <= 0.60, f"Objective value should be <= 0.60, got {res['obj_val']}"
+    # With independent noise on each sample, the optimal value for this seed is ~0.602
+    assert 0.59 <= res["obj_val"] <= 0.61, f"Objective value should be in [0.59, 0.61], got {res['obj_val']}"
     assert len(res["sol"]) == 97, f"Expected solution length of 97, got {len(res['sol'])}"
 
 

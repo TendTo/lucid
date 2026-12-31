@@ -128,6 +128,8 @@ class KernelRidgeRegressor final : public GradientOptimizable {
 
   [[nodiscard]] double score(ConstMatrixRef evaluation_inputs, ConstMatrixRef evaluation_outputs) const override;
 
+  void set_input_dimension(Dimension dimension) override;
+
   [[nodiscard]] std::unique_ptr<Estimator> clone() const override;
 
   [[nodiscard]] std::string to_string() const override;

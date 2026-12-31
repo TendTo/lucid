@@ -12,7 +12,7 @@ def score_estimator(config: Configuration):
     # SCORE
     feature_map = LinearTruncatedFourierFeatureMap(
         num_frequencies=config.num_frequencies,
-        # Isotropic kernels store a single sigma_l, so broadcast it to the input dimension
+        # Before the first fit, the kernel may store a single sigma_l, so broadcast it to the input dimension
         sigma_l=np.broadcast_to(config.estimator.get(Parameter.SIGMA_L), (config.X_bounds.dimension,)).copy(),
         sigma_f=config.estimator.get(Parameter.SIGMA_F),
         X_bounds=config.X_bounds,
@@ -29,8 +29,9 @@ def score_estimator(config: Configuration):
 
 def lbfgs_tuner(config: Configuration):
     tuner = LbfgsTuner(
-        lb=[1e-5] * config.X_bounds.dimension,
-        ub=[1e5] * config.X_bounds.dimension,
+        # One bound for sigma_f and one for the sigma_l of each dimension
+        lb=[1e-5] * (config.X_bounds.dimension + 1),
+        ub=[1e5] * (config.X_bounds.dimension + 1),
         parameters=LbfgsParameters(min_step=0, linesearch=5),
     )
     config.estimator.fit(config.x_samples, config.xp_samples, tuner=tuner)

@@ -86,6 +86,14 @@ class Kernel : public Parametrizable {
   }
 
   /**
+   * Inform the kernel of the dimension of the input space it will be applied to.
+   * Kernels with parameters that depend on such dimension can use it to update their size.
+   * Called by the estimators when they are fitted. By default, it does nothing.
+   * @param dimension dimension of the input space
+   */
+  virtual void set_input_dimension([[maybe_unused]] Dimension dimension) {}
+
+  /**
    * Clone the kernel.
    * Create a new instance of the kernel with the same parameters.
    * @return new instance of the kernel

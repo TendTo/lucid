@@ -26,10 +26,10 @@ namespace lucid {
  * k(x_1, x_2) = \sigma_f^2 \exp\left(-\frac{1}{2} (x_1 - x_2)^T\Sigma(x_1 - x_2)\right)
  * @f]
  * where  @f$ \Sigma = \text{diag}( \sigma _l )^{-2} @f$.
- * The type of @sigmal on kernel construction determines whether the kernel is isotropic or anisotropic.
- * The kernel can be isotropic or anisotropic.
- * In the anisotropic case, each dimension has its own length scale (i.e., @sigmal value).
- * In the isotropic case, the same length scale is used for all dimensions.
+ * Each dimension of the input space has its own length scale (i.e., @sigmal value).
+ * If a single length scale is provided, it is used for all the dimensions
+ * and expanded to a vector as soon as the dimension of the input space is known (see @ref set_input_dimension).
+ * From then on, the length scale of each dimension is independent of the others.
  * If requested, the kernel can also compute the gradient of the kernel matrix with respect to @sigmal and @sigmaf.
  */
 class GaussianKernel final : public Kernel {
@@ -37,16 +37,16 @@ class GaussianKernel final : public Kernel {
   using Kernel::set;
   using Kernel::operator();
   /**
-   * Construct a new anisotropic GaussianKernel object with the given parameters.
-   * @note Even if all the elements of `sigma_l` are equal, the kernel will be anisotropic.
-   * This may play a role during hyperparameter optimization.
+   * Construct a new GaussianKernel object with the given parameters.
+   * If `sigma_l` contains a single element, the kernel can be applied to inputs of any dimension
+   * until @ref set_input_dimension is called.
    * @pre `sigma_l` must contain at least one element all elements must be greater than 0
    * @param sigma_l @sigmal value
    * @param sigma_f @sigmaf value
    */
   explicit GaussianKernel(Vector sigma_l, double sigma_f = 1.0);
   /**
-   * Construct a new isotropic GaussianKernel object with the given parameters.
+   * Construct a new GaussianKernel object with the same length scale for all dimensions.
    * @pre `sigma_l` must be greater than 0
    * @param sigma_l @sigmal value. It is equal for all dimensions.
    * @param sigma_f @sigmaf value
@@ -57,15 +57,21 @@ class GaussianKernel final : public Kernel {
   [[nodiscard]] Scalar sigma_f() const { return sigma_f_; }
   /**
    * Get read-only access to the @sigmal of the kernel.
-   * If the kernel is isotropic, the size of the vector will be 1, regardless of the input dimension.
+   * If a single value was provided, the size of the vector is 1 until the input dimension is known,
+   * i.e., until @ref set_input_dimension is called, usually by fitting an estimator.
    * @return @sigmal value(s) of the kernel
    */
   [[nodiscard]] const Vector& sigma_l() const { return sigma_l_; }
 
   [[nodiscard]] bool is_stationary() const override { return true; }
-  /** @checker{isotropic, kernel} */
-  [[nodiscard]] bool is_isotropic() const { return is_isotropic_; }
   [[nodiscard]] std::unique_ptr<Kernel> clone() const override;
+  /**
+   * If @sigmal contains a single value, expand it to a vector of size `dimension`, repeating the value.
+   * Otherwise, nothing happens.
+   * @pre `dimension` must be greater than 0
+   * @param dimension dimension of the input space
+   */
+  void set_input_dimension(Dimension dimension) override;
 
   void set(Parameter parameter, double value) override;
   void set(Parameter parameter, const Vector& value) override;
@@ -77,10 +83,9 @@ class GaussianKernel final : public Kernel {
   [[nodiscard]] double get_d(Parameter parameter) const override;
   [[nodiscard]] const Vector& get_v(Parameter parameter) const override;
 
-  Vector sigma_l_;          ///< @sigmal value. If the kernel is isotropic, it contains a single element
-  Vector log_parameters_;   ///< [ @sigmaf @sigmal ] value in log space. Used for optimization
-  double sigma_f_;          ///< @sigmaf value
-  bool is_isotropic_;       ///< True if the kernel is isotropic (i.e., @sigmal is the same for all dimensions)
+  Vector sigma_l_;         ///< @sigmal value. One per input dimension, or a single one if the dimension is unknown
+  Vector log_parameters_;  ///< [ @sigmaf @sigmal ] value in log space
+  double sigma_f_;         ///< @sigmaf value
 };
 
 using RadialBasisFunction = GaussianKernel;       ///< Alias for Gaussian kernel.

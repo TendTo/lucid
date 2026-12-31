@@ -142,13 +142,31 @@ class TestTuner:
             assert not np.allclose(original_sigma_l, sigma_l)
             assert np.allclose(sigma_l[0], sigma_l[1], rtol=0.1)
 
-        def test_single_sample_raises_exception(self):
-            kernel = GaussianKernel(sigma_l=np.array([1.0]))
+        @pytest.mark.parametrize("sigma_l", [1.0, [1.0]])
+        def test_expand_single_sigma_l(self, sigma_l):
+            estimator = KernelRidgeRegressor(kernel=GaussianKernel(sigma_l=sigma_l))
+            X = np.random.default_rng(42).uniform(size=(20, 3))
+            y = np.sin(X.sum(axis=1))
+
+            LbfgsTuner().tune(estimator, X, y)
+
+            # The value is expanded, and then each dimension is optimised, as if the whole vector was provided
+            log_parameters = estimator.get(Parameter.GRADIENT_OPTIMIZABLE)
+            assert log_parameters.shape == (4,)
+            assert not np.any(np.isclose(log_parameters[1:], 0))
+            assert np.allclose(estimator.get(Parameter.SIGMA_L), np.exp(log_parameters[1:]))
+
+            full = KernelRidgeRegressor(kernel=GaussianKernel(sigma_l=np.ones(3)))
+            LbfgsTuner().tune(full, X, y)
+            assert np.allclose(estimator.get(Parameter.SIGMA_L), full.get(Parameter.SIGMA_L))
+
+        def test_mismatched_sigma_l(self):
+            # Only a single value can be expanded: 3 values are not compatible with 2 dimensions
+            kernel = GaussianKernel(sigma_l=np.array([1.0, 1.0, 1.0]))
             estimator = KernelRidgeRegressor(kernel=kernel)
 
-            # Single sample
-            X = np.array([[1.0, 2.0]])
-            y = np.array([3.0])
+            X = np.array([[1.0, 2.0], [3.0, 5.0]])
+            y = np.array([3.0, 4.0])
 
             # Should raise exception
             tuner = LbfgsTuner()

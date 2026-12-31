@@ -130,9 +130,8 @@ struct LbfgsParameters {
  * It optimizes the parameters of an estimator by minimizing the loss function.
  * It can operate with or without bounds on the parameters.
  * If bounds are provided, they must match the dimension of the solution space.
- * Note that the solution space for isotropic estimators
- * (i.e., those where the parameters are the same for all dimensions)
- * will always have a dimension of 1.
+ * For the @ref GaussianKernel, the solution space contains @sigmaf and one @sigmal per input dimension,
+ * all in log space, even if the kernel was created with a single @sigmal.
  */
 class LbfgsTuner final : public Tuner {
  public:

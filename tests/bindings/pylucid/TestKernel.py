@@ -34,21 +34,19 @@ def vallee_poussin_kernel(z: np.ndarray, a: float, b: float) -> np.ndarray:
 class TestKernel:
     class TestGaussianKernel:
 
-        def test_init_anisotropic(self):
+        def test_init_vector_sigma_l(self):
             sigma_l = [1, 2, 3]
             k = GaussianKernel(sigma_f=2, sigma_l=sigma_l)
             assert k.is_stationary
-            assert not k.is_isotropic
             assert isinstance(k, Kernel)
             assert k.get(Parameter.SIGMA_F) == k.sigma_f == 2
             assert np.allclose(k.get(Parameter.SIGMA_L), sigma_l)
             assert np.allclose(k.sigma_l, sigma_l)
 
-        def test_init_isotropic(self):
+        def test_init_single_sigma_l(self):
             sigma_l = 5
             k = GaussianKernel(sigma_f=2, sigma_l=sigma_l)
             assert k.is_stationary
-            assert k.is_isotropic
             assert isinstance(k, Kernel)
             assert k.get(Parameter.SIGMA_F) == k.sigma_f == 2
             assert np.allclose(k.get(Parameter.SIGMA_L), [sigma_l])

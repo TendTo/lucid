@@ -45,39 +45,39 @@ class MockEstimator_ : public Estimator {
         expected_sigma_f_{sigma_f},
         expected_regularization_constant_{regularization_constant},
         expected_degree_{degree} {
-    ON_CALL(*this, predict).WillByDefault(testing::Invoke([this](ConstMatrixRef) -> Matrix {
+    ON_CALL(*this, predict).WillByDefault([this](ConstMatrixRef) -> Matrix {
       if (sigma_f_ == expected_sigma_f_ && sigma_l_ == expected_sigma_l_ &&
           regularization_constant_ == expected_regularization_constant_ && degree_ == expected_degree_)
         return predictions_;
       return predictions_.array() + 1;  // Alter predictions if parameters are not as expected
-    }));
+    });
     ON_CALL(*this, consolidate_impl).WillByDefault(testing::ReturnRef(*this));
-    ON_CALL(*this, score).WillByDefault(testing::Invoke([this](ConstMatrixRef inputs, ConstMatrixRef outputs) {
+    ON_CALL(*this, score).WillByDefault([this](ConstMatrixRef inputs, ConstMatrixRef outputs) {
       return r2_score(*this, inputs, outputs);
-    }));
+    });
     ON_CALL(*this, set(testing::An<Parameter>(), testing::An<int>()))
-        .WillByDefault(testing::Invoke([this](const Parameter parameter, const int value) {
+        .WillByDefault([this](const Parameter parameter, const int value) {
           ASSERT_EQ(parameter, Parameter::DEGREE);
           degree_ = value;
-        }));
+        });
     ON_CALL(*this, set(testing::An<Parameter>(), testing::An<double>()))
-        .WillByDefault(testing::Invoke([this](const Parameter parameter, const double value) {
+        .WillByDefault([this](const Parameter parameter, const double value) {
           ASSERT_TRUE(parameter == Parameter::SIGMA_F || parameter == Parameter::REGULARIZATION_CONSTANT);
           if (parameter == Parameter::REGULARIZATION_CONSTANT)
             regularization_constant_ = value;
           else
             sigma_f_ = value;
-        }));
+        });
     ON_CALL(*this, set(testing::An<Parameter>(), testing::An<const Vector &>()))
-        .WillByDefault(testing::Invoke([this](const Parameter parameter, const Vector &value) {
+        .WillByDefault([this](const Parameter parameter, const Vector &value) {
           ASSERT_EQ(parameter, Parameter::SIGMA_L);
           sigma_l_ = value;
-        }));
-    ON_CALL(*this, get_d).WillByDefault(testing::Invoke([this](const Parameter parameter) {
+        });
+    ON_CALL(*this, get_d).WillByDefault([this](const Parameter parameter) {
       LUCID_ASSERT(parameter == Parameter::SIGMA_F || parameter == Parameter::REGULARIZATION_CONSTANT,
                    "Parameter must be either SIGMA_F or REGULARIZATION_CONSTANT");
       return parameter == Parameter::SIGMA_F ? sigma_f_ : regularization_constant_;
-    }));
+    });
     ON_CALL(*this, get_i).WillByDefault(testing::Return(degree));
     ON_CALL(*this, get_v).WillByDefault(testing::ReturnRef(sigma_l_));
   }

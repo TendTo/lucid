@@ -273,18 +273,19 @@ TEST_F(TestKernelRidgeRegressor, LogMarginalLikelihoodGradientIsotropic) {
         (K_inv * kernel_gradients[0]).trace()))
           .matrix()
           .trace();
-  const double sigma_l_gradient_expected =
-      (1.0 / 2.0 *
-       ((outputs.transpose() * K_inv * kernel_gradients[1] * K_inv * outputs).array() -
-        (K_inv * kernel_gradients[1]).trace()))
-          .matrix()
-          .trace();
 
-  EXPECT_EQ(regressor.gradient().size(), 2);
+  ASSERT_EQ(regressor.gradient().size(), inputs.cols() + 1);
+  ASSERT_EQ(kernel_gradients.size(), static_cast<std::size_t>(inputs.cols() + 1));
   EXPECT_DOUBLE_EQ(regressor.gradient()(0), sigma_f_gradient_expected);
-  EXPECT_DOUBLE_EQ(regressor.gradient()(1), sigma_l_gradient_expected);
-  EXPECT_THAT(regressor.gradient().tail(regressor.gradient().size() - 1),
-              testing::Contains(regressor.gradient()(1)).Times(regressor.gradient().size() - 1));
+  for (Index i = 1; i < regressor.gradient().size(); ++i) {
+    const double sigma_l_gradient_expected =
+        (1.0 / 2.0 *
+         ((outputs.transpose() * K_inv * kernel_gradients[i] * K_inv * outputs).array() -
+          (K_inv * kernel_gradients[i]).trace()))
+            .matrix()
+            .trace();
+    EXPECT_NEAR(regressor.gradient()(i), sigma_l_gradient_expected, 1e-10);
+  }
 }
 TEST_F(TestKernelRidgeRegressor, LogMarginalLikelihoodGradientIsotropicFixed) {
   constexpr int n_samples = 3;
@@ -298,11 +299,11 @@ TEST_F(TestKernelRidgeRegressor, LogMarginalLikelihoodGradientIsotropicFixed) {
 
   KernelRidgeRegressor regressor{std::make_unique<GaussianKernel>(sigma_l), lambda};
   regressor.consolidate(inputs, outputs, Request::GRADIENT);
-  EXPECT_EQ(regressor.gradient().size(), 2);
+  ASSERT_EQ(regressor.gradient().size(), inputs.cols() + 1);
   EXPECT_DOUBLE_EQ(regressor.gradient()(0), 81.749146186376123);
-  EXPECT_DOUBLE_EQ(regressor.gradient()(1), 24.581888041651847);
-  EXPECT_THAT(regressor.gradient().tail(regressor.gradient().size() - 1),
-              testing::Contains(regressor.gradient()(1)).Times(regressor.gradient().size() - 1));
+  // Both dimensions have the same distances, so they contribute equally to the gradient of a shared length scale
+  EXPECT_NEAR(regressor.gradient()(1), 24.581888041651847 / 2, 1e-10);
+  EXPECT_NEAR(regressor.gradient()(2), 24.581888041651847 / 2, 1e-10);
 }
 TEST_F(TestKernelRidgeRegressor, LogMarginalLikelihoodGradientAnisotropicFixed) {
   constexpr int n_samples = 3;
