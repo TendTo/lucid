@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support for Python 3.9
 - `LUCID_VERSION_REPOSTAT` macro
 - `GaussianKernel::is_isotropic` (`is_isotropic` in pylucid), since `sigma_l` always has one value per input dimension after fitting
+- Support for the ALGLIB solver (`AlglibOptimiser`, `ALGLIB_BUILD` and the `enable_alglib_build` flag). Use `HighsOptimiser` instead
 
 ## [0.0.3]
 

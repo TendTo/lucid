@@ -36,7 +36,6 @@ struct Configuration {
   /** Underlying optimiser to use. */
   enum class Optimiser {
     GUROBI,  ///< Gurobi optimiser. Default option
-    ALGLIB,  ///< Alglib optimiser
     HIGHS,   ///< HiGHS optimiser
     SOPLEX,  ///< SOPLEX optimiser
   };

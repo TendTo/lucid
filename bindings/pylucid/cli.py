@@ -492,8 +492,6 @@ class OptimiserAction(Action):
             return setattr(namespace, self.dest, values)
         if values == "GurobiOptimiser":
             return setattr(namespace, self.dest, GurobiOptimiser)
-        if values == "AlglibOptimiser":
-            return setattr(namespace, self.dest, AlglibOptimiser)
         if values == "HighsOptimiser":
             return setattr(namespace, self.dest, HighsOptimiser)
         if values == "SoplexOptimiser":
@@ -853,7 +851,6 @@ def arg_parser() -> "ArgumentParser":
         default=config.optimiser,
         choices=[
             "GurobiOptimiser",
-            "AlglibOptimiser",
             "HighsOptimiser",
             "SoplexOptimiser",
         ],

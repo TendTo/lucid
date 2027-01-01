@@ -9,7 +9,6 @@ import {
 import { getCapabilities } from "@/utils/jslucid";
 
 const defaultCapabilities: ServerCapabilities = {
-  ALGLIB: false,
   GUROBI: false,
   HIGHS: true,
   MATPLOTLIB: false,

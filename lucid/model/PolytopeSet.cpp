@@ -21,7 +21,6 @@
 #include "lucid/lib/eigen.h"
 #include "lucid/model/RectSet.h"
 #include "lucid/util/error.h"
-#include "lucid/verification/AlglibOptimiser.h"
 
 namespace lucid {
 

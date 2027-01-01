@@ -48,8 +48,6 @@ function isOptimiserSupported(
       return capabilities.GUROBI;
     case "HighsOptimiser":
       return capabilities.HIGHS;
-    case "AlglibOptimiser":
-      return capabilities.ALGLIB;
     case "SoplexOptimiser":
       return true;
     default:
@@ -68,8 +66,6 @@ export function capableConfiguration<T extends Partial<Configuration>>(
       : capabilities.GUROBI
       ? "GurobiOptimiser"
       : capabilities.HIGHS
-      ? "AlglibOptimiser"
-      : capabilities.ALGLIB
       ? "HighsOptimiser"
       : "SoplexOptimiser",
     plot: capabilities.PLOT && config.plot,

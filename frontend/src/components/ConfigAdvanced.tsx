@@ -5,7 +5,7 @@ import { useCapabilities } from "@/hooks/useCapabilities";
 import { parseNumberListOrString } from "@/utils/utils";
 
 export default function ConfigAdvanced() {
-  const { ALGLIB, GUROBI, HIGHS, PLOT, SOPLEX } = useCapabilities();
+  const { GUROBI, HIGHS, PLOT, SOPLEX } = useCapabilities();
   return (
     <div>
       <h2 className="font-bold text-lg mb-2">Algorithm Parameters</h2>
@@ -217,7 +217,6 @@ export default function ConfigAdvanced() {
           label="Optimiser"
           options={{
             ...(GUROBI ? { GurobiOptimiser: "Gurobi Optimiser" } : {}),
-            ...(ALGLIB ? { AlglibOptimiser: "Alglib Optimiser" } : {}),
             ...(HIGHS ? { HighsOptimiser: "Highs Optimiser" } : {}),
             ...(SOPLEX ? { SoplexOptimiser: "Soplex Optimiser" } : {}),
           }}

@@ -207,7 +207,6 @@ export const configurationSchema = z
     optimiser: z
       .enum([
         "GurobiOptimiser",
-        "AlglibOptimiser",
         "HighsOptimiser",
         "SoplexOptimiser",
       ])

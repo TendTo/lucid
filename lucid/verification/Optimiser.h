@@ -53,7 +53,7 @@ struct FourierBarrierSynthesisProblem {
 /**
  * Base class for optimisation solvers.
  * This class provides a common interface for different optimisation backends
- * (Gurobi, HiGHS, ALGLIB, SoPlex) used in the verification process.
+ * (Gurobi, HiGHS, SoPlex) used in the verification process.
  */
 class Optimiser {
  public:

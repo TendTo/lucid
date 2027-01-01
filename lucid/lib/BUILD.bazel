@@ -47,17 +47,6 @@ lucid_cc_library(
 )
 
 lucid_cc_library(
-    name = "alglib",
-    srcs = ["alglib.cpp"],
-    hdrs = ["alglib.h"],
-    tags = ["no-dwyu"],
-    deps = select({
-        "//tools:alglib_build": ["@alglib"],
-        "//conditions:default": [],
-    }),
-)
-
-lucid_cc_library(
     name = "soplex",
     hdrs = ["soplex.h"],
     tags = ["no-dwyu"],

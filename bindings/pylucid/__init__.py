@@ -3,7 +3,6 @@
 from importlib.util import find_spec
 
 from ._constants import (
-    ALGLIB_BUILD,
     CUDA_BUILD,
     GUROBI_BUILD,
     HIGHS_BUILD,
@@ -64,7 +63,6 @@ __doc__ = __pylucid_doc__
 
 CAPABILITIES = {
     "GUROBI": GUROBI_BUILD,
-    "ALGLIB": ALGLIB_BUILD,
     "HIGHS": HIGHS_BUILD,
     "SOPLEX": SOPLEX_BUILD,
     "PSOCPP": PSOCPP_BUILD,

@@ -22,7 +22,6 @@ export type FeatureMapType =
   | "LogTruncatedFourierFeatureMap";
 export type OptimiserType =
   | "GurobiOptimiser"
-  | "AlglibOptimiser"
   | "HighsOptimiser"
   | "SoplexOptimiser";
 export type SetType = "RectSet" | "SphereSet";
@@ -42,7 +41,6 @@ export type ServerResponse = {
 };
 export type ServerCapabilities = {
   GUROBI: boolean;
-  ALGLIB: boolean;
   HIGHS: boolean;
   SOPLEX: boolean;
   PSOCPP: boolean;

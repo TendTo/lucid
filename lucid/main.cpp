@@ -33,10 +33,6 @@ std::unique_ptr<Optimiser> get_optimiser(const Configuration& config) {
     case Configuration::Optimiser::GUROBI:
       return std::make_unique<GurobiOptimiser>(config.problem_log_file, config.iis_log_file);
 #endif
-#ifdef LUCID_ALGLIB_BUILD
-    case Configuration::Optimiser::ALGLIB:
-      return std::make_unique<AlglibOptimiser>(config.problem_log_file, config.iis_log_file);
-#endif
 #ifdef LUCID_HIGHS_BUILD
     case Configuration::Optimiser::HIGHS:
       return std::make_unique<HighsOptimiser>(config.problem_log_file, config.iis_log_file);
@@ -206,7 +202,7 @@ Configuration barrier3{
     .set_scaling = 0.03,
 };
 
-constexpr char USAGE[] = "{} <linear | barrier2 | barrier3 | /path/to/config.yaml> [gurobi | alglib | highs | soplex]";
+constexpr char USAGE[] = "{} <linear | barrier2 | barrier3 | /path/to/config.yaml> [gurobi | highs | soplex]";
 
 /**
  * Main function.
@@ -233,9 +229,7 @@ int main(const int argc, char* argv[]) {
     config = &file_config;
   }
   if (argc >= 3) {
-    if (std::string_view{argv[2]} == "alglib") {  // NOLINT(whitespace/braces): standard initialisation
-      config->optimiser = Configuration::Optimiser::ALGLIB;
-    } else if (std::string_view{argv[2]} == "gurobi") {  // NOLINT(whitespace/braces): standard initialisation
+    if (std::string_view{argv[2]} == "gurobi") {  // NOLINT(whitespace/braces): standard initialisation
       config->optimiser = Configuration::Optimiser::GUROBI;
     } else if (std::string_view{argv[2]} == "highs") {  // NOLINT(whitespace/braces): standard initialisation
       config->optimiser = Configuration::Optimiser::HIGHS;

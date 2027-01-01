@@ -10,7 +10,6 @@ import pytest
 import yaml
 
 from pylucid import (
-    AlglibOptimiser,
     ConstantTruncatedFourierFeatureMap,
     EllipseSet,
     GaussianKernel,
@@ -109,7 +108,7 @@ class TestCli:
                     "--kernel",
                     "GaussianKernel",
                     "--optimiser",
-                    "AlglibOptimiser",
+                    "SoplexOptimiser",
                     "--epsilon",
                     "0.1",
                     "--b_kappa",
@@ -136,7 +135,7 @@ class TestCli:
             assert args.feature_map == ConstantTruncatedFourierFeatureMap
             assert args.estimator == KernelRidgeRegressor
             assert args.kernel == GaussianKernel
-            assert args.optimiser == AlglibOptimiser
+            assert args.optimiser == SoplexOptimiser
             assert args.epsilon == 0.1
             assert args.b_kappa == 0.5
             assert args.b_norm == 2.0
@@ -268,8 +267,6 @@ class TestCli:
             # Test valid optimiser string
             args = Configuration()
             action = OptimiserAction(option_strings=None, dest="optimiser")
-            action(None, args, "AlglibOptimiser")
-            assert args.optimiser == AlglibOptimiser
             action(None, args, "GurobiOptimiser")
             assert args.optimiser == GurobiOptimiser
             action(None, args, "HighsOptimiser")
@@ -280,6 +277,8 @@ class TestCli:
             # Test invalid optimiser string
             with pytest.raises(ValueError):
                 action(None, args, "InvalidOptimiser")
+            with pytest.raises(ValueError):
+                action(None, args, "AlglibOptimiser")  # No longer supported
 
         def test_type_float_or_n_vector(self):
             """Test parsing float or vector arguments"""

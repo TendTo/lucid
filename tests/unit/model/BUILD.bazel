@@ -90,6 +90,7 @@ lucid_cc_googletest(
     name = "test_grid_search_tuner",
     # The test is slow in the sanitizer builds. Run its test cases in parallel to stay within the time limit.
     shard_count = 3,
+    size = "medium",
     deps = [
         "//lucid/model",
         "//lucid/util:error",

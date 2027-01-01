@@ -91,8 +91,6 @@ void init_verification(py::module_& m) {
                     SETTER(Optimiser, std::string, m_problem_log_file), Optimiser_problem_log_file)
       .def_property("iis_log_file", &Optimiser::iis_log_file, SETTER(Optimiser, std::string, m_iis_log_file),
                     Optimiser_iis_log_file);
-  py::class_<AlglibOptimiser, Optimiser>(m, "AlglibOptimiser", AlglibOptimiser_)
-      .def(py::init<std::string, std::string>(), py::arg("problem_log_file") = "", py::arg("iis_log_file") = "");
   py::class_<HighsOptimiser, Optimiser>(m, "HighsOptimiser", HighsOptimiser_)
       .def(py::init<std::string, std::string>(), py::arg("problem_log_file") = "", py::arg("iis_log_file") = "")
       .def(py::init<std::map<std::string, std::string>, std::string, std::string>(), py::arg("options"),

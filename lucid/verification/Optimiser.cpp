@@ -12,7 +12,6 @@
 
 #include "lucid/util/Stats.h"
 #include "lucid/util/error.h"
-#include "lucid/verification/AlglibOptimiser.h"
 #include "lucid/verification/GurobiOptimiser.h"
 #include "lucid/verification/HighsOptimiser.h"
 #include "lucid/verification/SoplexOptimiser.h"

@@ -193,8 +193,6 @@ Configuration Configuration::from_yaml_str(const std::string &yaml_str) {
     const auto optimiser_str = yaml["optimiser"].as<std::string>();
     if (optimiser_str == "GurobiOptimiser") {
       config.optimiser = Optimiser::GUROBI;
-    } else if (optimiser_str == "AlglibOptimiser") {
-      config.optimiser = Optimiser::ALGLIB;
     } else if (optimiser_str == "HighsOptimiser") {
       config.optimiser = Optimiser::HIGHS;
     } else if (optimiser_str == "SoplexOptimiser") {
@@ -258,8 +256,6 @@ std::ostream &operator<<(std::ostream &os, const Configuration::Optimiser &optim
   switch (optimiser) {
     case Configuration::Optimiser::GUROBI:
       return os << "GUROBI";
-    case Configuration::Optimiser::ALGLIB:
-      return os << "ALGLIB";
     case Configuration::Optimiser::HIGHS:
       return os << "HIGHS";
     case Configuration::Optimiser::SOPLEX:

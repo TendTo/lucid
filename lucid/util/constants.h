@@ -26,15 +26,6 @@ constexpr bool GUROBI_BUILD =
 #endif
 
 // NOLINTNEXTLINE: false positive
-/** Whether Lucid is built with the [Alglib](https://www.alglib.net/) library. */
-constexpr bool ALGLIB_BUILD =
-#ifdef LUCID_ALGLIB_BUILD
-    true;
-#else
-    false;
-#endif
-
-// NOLINTNEXTLINE: false positive
 /** Whether Lucid is built with the [Highs](https://highs.dev/) library. */
 constexpr bool HIGHS_BUILD =
 #ifdef LUCID_HIGHS_BUILD

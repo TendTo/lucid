@@ -77,7 +77,6 @@ function toSetObject(
 export async function getCapabilities() {
   const jslucid = (await import(jslucid_path)).default;
   const {
-    ALGLIB_BUILD,
     GUROBI_BUILD,
     HIGHS_BUILD,
     MATPLOTLIB_BUILD,
@@ -88,7 +87,6 @@ export async function getCapabilities() {
   } = await jslucid();
   return {
     GUROBI: GUROBI_BUILD,
-    ALGLIB: ALGLIB_BUILD,
     HIGHS: HIGHS_BUILD,
     MATPLOTLIB: MATPLOTLIB_BUILD,
     PLOT: MATPLOTLIB_BUILD,
@@ -112,8 +110,6 @@ async function toJslucidConfiguration(
 ) {
   function toOptimiser(optimiser: Configuration["optimiser"]) {
     switch (optimiser) {
-      case "AlglibOptimiser":
-        return Solver.Alglib;
       case "GurobiOptimiser":
         return Solver.Gurobi;
       case "HighsOptimiser":

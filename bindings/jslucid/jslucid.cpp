@@ -23,7 +23,7 @@
 using namespace emscripten;
 using namespace lucid;
 
-enum class Solver { Gurobi, Alglib, HiGHS, SOPLEX };
+enum class Solver { Gurobi, HiGHS, SOPLEX };
 
 struct PlotPreviewData {
   emscripten::val x_lattice;
@@ -195,10 +195,6 @@ std::unique_ptr<Optimiser> get_optimiser(const Solver solver, const Configuratio
     case Solver::Gurobi:
       return std::make_unique<GurobiOptimiser>(conf.problem_log_file, conf.iis_log_file);
 #endif
-#ifdef LUCID_ALGLIB_BUILD
-    case Solver::Alglib:
-      return std::make_unique<AlglibOptimiser>(conf.problem_log_file, conf.iis_log_file);
-#endif
 #ifdef LUCID_HIGHS_BUILD
     case Solver::HiGHS:
       return std::make_unique<HighsOptimiser>(conf.problem_log_file, conf.iis_log_file);
@@ -366,7 +362,6 @@ EMSCRIPTEN_BINDINGS(jslucid) {
 #endif
   constant("MATPLOTLIB_BUILD", lucid::constants::MATPLOTLIB_BUILD);
   constant("GUROBI_BUILD", lucid::constants::GUROBI_BUILD);
-  constant("ALGLIB_BUILD", lucid::constants::ALGLIB_BUILD);
   constant("HIGHS_BUILD", lucid::constants::HIGHS_BUILD);
   constant("SOPLEX_BUILD", lucid::constants::SOPLEX_BUILD);
   constant("PSOCPP_BUILD", lucid::constants::PSOCPP_BUILD);
@@ -415,7 +410,6 @@ EMSCRIPTEN_BINDINGS(jslucid) {
 
   enum_<Solver>("Solver")
       .value("Gurobi", Solver::Gurobi)
-      .value("Alglib", Solver::Alglib)
       .value("HiGHS", Solver::HiGHS)
       .value("SOPLEX", Solver::SOPLEX);
 

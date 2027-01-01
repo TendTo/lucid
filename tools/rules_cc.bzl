@@ -154,9 +154,6 @@ def _get_defines(rule_defines):
         "//tools:gurobi_build": ["LUCID_GUROBI_BUILD"],
         "//conditions:default": [],
     }) + select({
-        "//tools:alglib_build": ["LUCID_ALGLIB_BUILD"],
-        "//conditions:default": [],
-    }) + select({
         "//tools:highs_build": ["LUCID_HIGHS_BUILD"],
         "//conditions:default": [],
     }) + select({

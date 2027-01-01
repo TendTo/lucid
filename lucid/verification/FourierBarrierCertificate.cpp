@@ -23,7 +23,6 @@
 #include "lucid/util/error.h"
 #include "lucid/util/math.h"
 #include "lucid/util/random.h"
-#include "lucid/verification/AlglibOptimiser.h"
 #include "lucid/verification/GurobiOptimiser.h"
 #include "lucid/verification/HighsOptimiser.h"
 #include "lucid/verification/SoplexOptimiser.h"
@@ -281,10 +280,8 @@ bool FourierBarrierCertificate::synthesize(const int lattice_resolution, const E
                                            const Set& X_init, const Set& X_unsafe,
                                            const FourierBarrierCertificateParameters& parameters) {
   using DefaultOptimiser =
-      std::conditional_t<constants::GUROBI_BUILD, GurobiOptimiser,                                        //
-                         std::conditional_t<constants::HIGHS_BUILD, HighsOptimiser,                       //
-                                            std::conditional_t<constants::ALGLIB_BUILD, AlglibOptimiser,  //
-                                                               SoplexOptimiser>>>;
+      std::conditional_t<constants::GUROBI_BUILD, GurobiOptimiser,
+                         std::conditional_t<constants::HIGHS_BUILD, HighsOptimiser, SoplexOptimiser>>;
   return synthesize(DefaultOptimiser{}, lattice_resolution, estimator, feature_map, X_bounds, X_init, X_unsafe,
                     parameters);
 }
